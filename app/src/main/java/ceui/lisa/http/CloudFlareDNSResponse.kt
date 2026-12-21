@@ -1,5 +1,6 @@
 package ceui.lisa.http
 
+@androidx.annotation.Keep
 data class CloudFlareDNSResponse(
     val AD: Boolean,
     val Answer: List<DNSAnswer>,
@@ -10,6 +11,7 @@ data class CloudFlareDNSResponse(
     val Status: Int,
     val TC: Boolean
 ) {
+    @androidx.annotation.Keep
     data class DNSAnswer(
         val TTL: Int,
         val `data`: String,
@@ -17,6 +19,7 @@ data class CloudFlareDNSResponse(
         val type: Int
     )
 
+    @androidx.annotation.Keep
     data class DNSQuestion(
         val name: String,
         val type: Int

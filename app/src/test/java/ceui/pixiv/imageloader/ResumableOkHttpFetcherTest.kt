@@ -43,6 +43,21 @@ class ResumableOkHttpFetcherTest {
         stagingDir = File.createTempFile("staging_test_", "_d").apply { delete(); mkdirs() }
     }
 
+    @Test fun changedValidatorRestartsOnceWithoutMixingFiles() = runTest {
+        val url = testUrl()
+        val key = StageStore.keyForUrl(url)
+        StageStore.partFile(stagingDir, key).writeBytes(ByteArray(500))
+        StageStore.writeManifest(StageStore.metaFile(stagingDir, key), StageStore.buildManifest(url, etag, null, 1000))
+        server.enqueue(MockResponse().setResponseCode(206).setHeader("Content-Range", "bytes 500-999/1000")
+            .setHeader("ETag", "different").setBody(Buffer().write(ByteArray(500))))
+        server.enqueue(MockResponse().setBody(Buffer().write(payload)))
+        assertArrayEquals(payload, testFetcher().fetch(url) {}.readBytes())
+        val partial = server.takeRequest()
+        assertEquals("identity", partial.getHeader("Accept-Encoding"))
+        assertEquals("bytes=500-", partial.getHeader("Range"))
+        assertEquals(null, server.takeRequest().getHeader("Range"))
+    }
+
     @After
     fun tearDown() {
         server.shutdown()

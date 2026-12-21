@@ -104,7 +104,7 @@ object StageStore {
      */
     @JvmStatic
     fun buildManifest(url: String, etag: String?, lastModified: String?, total: Long): Manifest {
-        val cleanEtag = etag?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanEtag = etag?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("W/", ignoreCase = true) }
         val cleanLm = lastModified?.trim()?.takeIf { it.isNotEmpty() }
         return when {
             cleanEtag != null -> Manifest(url, cleanEtag, VALIDATOR_ETAG, total)
@@ -221,7 +221,9 @@ object StageStore {
                 val cr = parseContentRange(contentRange)
                     // 206 却没有可解析的 Content-Range：不敢盲目 append。
                     ?: return WriteDecision(WriteMode.ABORT, 0L, -1L)
-                if (cr.start != existingLen) {
+                if (cr.start != existingLen || cr.start < 0 || cr.end == Long.MAX_VALUE ||
+                    (cr.total >= 0 && cr.end + 1 != cr.total) ||
+                    (contentLength >= 0 && cr.end - cr.start + 1 != contentLength)) {
                     // 服务器从别的 offset 开始发 —— 接上去会错位。放弃 partial。
                     WriteDecision(WriteMode.ABORT, 0L, cr.total)
                 } else {
@@ -238,7 +240,7 @@ object StageStore {
                 // 字节已经齐了，直接提交；否则 partial 与服务器认知矛盾，整段重下。
                 val cr = parseContentRange(contentRange)
                 val total = cr?.total ?: -1L
-                if (total >= 0 && existingLen == total) {
+                if (cr?.start == -1L && total > 0 && existingLen == total) {
                     WriteDecision(WriteMode.ALREADY_COMPLETE, existingLen, total)
                 } else {
                     WriteDecision(WriteMode.ABORT, 0L, total)

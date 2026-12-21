@@ -15,6 +15,29 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AppDatabaseMigrationTest {
 
+    @Test
+    fun relocateOnlyMatchingDownloadAndItsCachedTags() {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext
+        androidx.room.Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build().use { db ->
+            val dao = db.profileAnalyticsDao()
+            db.downloadDao().insertDownload(DownloadEntity().apply {
+                fileName = "art.jpg"
+                filePath = "old"
+                illustId = 42L
+            })
+            dao.rememberTags(ceui.pixiv.ui.profile.LocalImageTags("old", "model", "stamp", "hash", "[]", 10, 1))
+            assertEquals(0, dao.relocateDownload("art.jpg", 41, "old", "new"))
+            assertEquals(0, dao.relocateDownload("art.jpg", 42, "wrong", "new"))
+            db.runInTransaction {
+                assertEquals(1, dao.relocateDownload("art.jpg", 42, "old", "new"))
+                assertEquals(1, dao.relocateTags("old", "new"))
+            }
+            assertEquals("new", db.downloadDao().getPathByFileName("art.jpg"))
+            assertNull(dao.findTags("old", "model"))
+            assertEquals("hash", dao.findTags("new", "model")?.sha256)
+        }
+    }
+
     @get:Rule
     val helper = MigrationTestHelper(
         InstrumentationRegistry.getInstrumentation(),

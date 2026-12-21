@@ -129,8 +129,7 @@ object DownloadedPageIndex {
                 RecordedPageProbe.findUsableUri(appContext, illust.id, page)
                     ?: AppDatabase.getAppDatabase(appContext)
                         .downloadDao()
-                        .getDownloadByFileName(FileCreator.customFileName(illust, page))
-                        ?.filePath
+                        .getPathByFileName(FileCreator.customFileName(illust, page))
                         ?.let { RecordedPageProbe.usableUri(appContext, it) }
             } catch (error: Exception) {
                 Timber.tag(TAG).w(error, "单页下载记录查询失败 illust=%d page=%d", illust.id, page)

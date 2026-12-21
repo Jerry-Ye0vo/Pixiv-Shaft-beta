@@ -1,14 +1,12 @@
 package ceui.lisa.http
 
 import okhttp3.OkHttpClient
-import okhttp3.Protocol
 import retrofit2.Call
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Headers
 import retrofit2.http.Query
-import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 
 interface CloudFlareDNSService {
@@ -31,7 +29,8 @@ interface CloudFlareDNSService {
 
         private val dohClient: OkHttpClient by lazy {
             OkHttpClient.Builder()
-                .protocols(Collections.singletonList(Protocol.HTTP_1_1))
+                .followRedirects(false)
+                .callTimeout(4, java.util.concurrent.TimeUnit.SECONDS)
                 .connectTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
                 .readTimeout(3, java.util.concurrent.TimeUnit.SECONDS)
                 .build()

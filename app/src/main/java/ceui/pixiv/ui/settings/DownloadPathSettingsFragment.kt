@@ -47,6 +47,7 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
     private var focusedEditor: EditText? = null
 
     /** 「把已下载文件重命名成当前格式」流程（issue #567）。 */
+    private val artistFlow = ArtistOrganizerFlow(this)
     private val renameFlow by lazy(LazyThreadSafetyMode.NONE) { RenameDownloadedFilesFlow(this) }
 
     /**
@@ -85,6 +86,7 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
         // a dead view hierarchy alive until the next render().
         previewRefreshers.clear()
         focusedEditor = null
+        artistFlow.close()
         super.onDestroyView()
     }
 
@@ -105,6 +107,8 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
 
         addSectionTitle(root, getString(R.string.rename_dl_title), topMarginDp = 18)
         addRenameCard(root)
+        addSectionTitle(root, getString(R.string.artist_sort), topMarginDp = 18)
+        addRenameCard(root, true)
 
         USER_BUCKETS.forEach { (bucket, labelRes) ->
             addSectionTitle(root, getString(labelRes), topMarginDp = 18)
@@ -483,11 +487,12 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
 
     // ---------------- Rename existing downloads (#567) ----------------
 
-    private fun addRenameCard(root: LinearLayout) {
+    private fun addRenameCard(root: LinearLayout, artist: Boolean = false) {
         val card = cardContainer()
-        card.addView(bodyText(getString(R.string.rename_dl_card_body)))
+        card.addView(bodyText(getString(if (artist) R.string.artist_info else R.string.rename_dl_card_body)))
         val btn = TextView(requireContext()).apply {
-            text = getString(R.string.rename_dl_entry)
+            minimumHeight = dp(48)
+            text = getString(if (artist) R.string.artist_pick else R.string.rename_dl_entry)
             setTextColor(0xFF6C5CE7.toInt())
             setBackgroundResource(R.drawable.bg_v3_pill_secondary)
             gravity = android.view.Gravity.CENTER
@@ -499,7 +504,7 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = dp(14) }
-            setOnClickListener { renameFlow.start() }
+            setOnClickListener { if (artist) artistFlow.start() else renameFlow.start() }
         }
         card.addView(btn)
         root.addView(card)

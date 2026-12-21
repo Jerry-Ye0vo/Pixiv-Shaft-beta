@@ -98,6 +98,7 @@ object RenameSweeper {
             if (batch.isEmpty()) break
             cursor = batch.last()
             scanned += batch.size
+            val candidates = mutableListOf<Entry>()
             for (row in batch) {
                 val gson = row.illustGson
                 if (gson.isNullOrEmpty()) {
@@ -158,11 +159,18 @@ object RenameSweeper {
                 }
                 // fileName 是主键：新名字撞上库里另一条记录或本次计划里的另一行,
                 // 改下去必然 constraint 冲突 / 覆盖别人的文件,整行跳过。
-                if (!plannedNames.add(newName) || dao.getDownloadByFileName(newName) != null) {
+                if (!plannedNames.add(newName)) {
                     nameConflicts++
                     continue
                 }
-                entries += Entry(row.fileName, newName, row.filePath)
+                candidates += Entry(row.fileName, newName, row.filePath)
+            }
+            // One primary-key projection per batch, without reading illustGson again for every collision.
+            if (candidates.isNotEmpty()) {
+                val present = dao.filterExistingFileNames(candidates.map { it.newFileName }).toHashSet()
+                for (entry in candidates) {
+                    if (entry.newFileName in present) nameConflicts++ else entries += entry
+                }
             }
             onProgress(scanned, entries.size)
         }

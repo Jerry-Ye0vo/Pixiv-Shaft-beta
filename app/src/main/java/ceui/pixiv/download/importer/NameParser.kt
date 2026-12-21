@@ -65,7 +65,7 @@ class NameParser private constructor(
         fun forTemplates(sources: List<Pair<String, PageBase>>): NameParser =
             NameParser(sources.mapNotNull { (src, base) -> TemplateMatcher.compile(src, base) })
 
-        private fun buildCandidates(): List<TemplateMatcher> {
+        internal fun buildCandidates(): List<TemplateMatcher> {
             val sources = mutableListOf<Pair<String, PageBase>>()
 
             // 0. 旧版 cell 设置仍保存在 Settings.fileNameJson 时，先按真实拖拽顺序还原。

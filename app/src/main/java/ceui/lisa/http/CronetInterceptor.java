@@ -66,42 +66,57 @@ public class CronetInterceptor implements Interceptor {
     public static final String CF_IP_PRIMARY = "104.18.42.239";
     public static final String CF_IP_SECONDARY = "172.64.145.17";
 
-    private static volatile CronetEngine sEngine;
-    // 原生库加载失败只试一次：同一安装包里坏掉的 .so 不会自己好，每建一个 client 都重新 dlopen 没有意义。
-    private static volatile boolean sEngineUnavailable;
+    private static CronetEngine shared;
+    private static String currentRules;
+    private static int users;
+    private static boolean unavailable;
     private static final ExecutorService sExecutor = Executors.newFixedThreadPool(4);
+    private final Context context;
 
-    /**
-     * 直连开启时给 client 挂上 Cronet。libcronet 加载失败（安装包里的 .so 损坏、ABI 缺失等）时
-     * 不挂，client 退回普通 OkHttp：直连不可用，但不能因此每次发请求都崩。
-     */
     public static void installOn(OkHttpClient.Builder builder, Context context) {
-        CronetEngine engine = getEngine(context);
-        if (engine != null) {
-            builder.addInterceptor(new CronetInterceptor(engine));
-        }
+        builder.addInterceptor(new CronetInterceptor(context.getApplicationContext()));
     }
 
-    private static CronetEngine getEngine(Context context) {
-        if (sEngine == null && !sEngineUnavailable) {
-            synchronized (CronetInterceptor.class) {
-                if (sEngine == null && !sEngineUnavailable) {
-                    try {
-                        sEngine = buildEngine(context);
-                    } catch (UnsatisfiedLinkError e) {
-                        sEngineUnavailable = true;
-                        Log.e(TAG, "Cronet native library unavailable, direct connect disabled", e);
-                    }
+    private CronetInterceptor(Context context) {
+        this.context = context;
+    }
+
+    // Only rotate an idle engine. No native initialization on Application startup and no
+    // engine per image, request or edge address. A failed init never replays a sent request.
+    private static synchronized CronetEngine acquire(Context context, String host) {
+        if (unavailable) return null;
+        if (users == 0) {
+            String rules = resolverRules(host);
+            if (shared == null || !rules.equals(currentRules)) {
+                try {
+                    if (shared != null) shared.shutdown();
+                    shared = buildEngine(context, rules);
+                    currentRules = rules;
+                } catch (LinkageError | RuntimeException e) {
+                    unavailable = true;
+                    Log.e(TAG, "Cronet unavailable", e);
+                    return null;
                 }
             }
         }
-        return sEngine;
+        users++;
+        return shared;
     }
 
-    private final CronetEngine engine;
+    private static synchronized void release() {
+        users--;
+    }
 
-    public CronetInterceptor(CronetEngine engine) {
-        this.engine = engine;
+    private static String resolverRules(String host) {
+        // Preserve HTTPS-record discovery on platforms with native domain encryption.
+        if (android.os.Build.VERSION.SDK_INT >= 37) return "";
+        HttpDns dns = HttpDns.getInstance();
+        StringBuilder rules = new StringBuilder();
+        for (String name : Arrays.asList("app-api.pixiv.net", "oauth.secure.pixiv.net", "www.pixiv.net")) {
+            if (rules.length() > 0) rules.append(',');
+            rules.append("MAP ").append(name).append(' ').append(dns.route(name, name.equals(host)));
+        }
+        return rules.toString();
     }
 
     public static boolean shouldInterceptHost(String host) {
@@ -112,13 +127,9 @@ public class CronetInterceptor implements Interceptor {
         return REQUEST_TIMEOUT_MILLIS;
     }
 
-    private static CronetEngine buildEngine(Context context) {
-        // www.pixiv.net 与 API 域名同在 Cloudflare 上,同一组 anycast IP 按 SNI 分流即可命中
-        // (issue #959:黑名单等网页端专属接口要在直连下可用)。
-        String rules = "MAP app-api.pixiv.net " + CF_IP_PRIMARY + ","
-                + " MAP oauth.secure.pixiv.net " + CF_IP_PRIMARY + ","
-                + " MAP www.pixiv.net " + CF_IP_PRIMARY;
-        String experimental = "{\"HostResolverRules\":{\"host_resolver_rules\":\"" + rules + "\"}}";
+    private static CronetEngine buildEngine(Context context, String rules) {
+        String experimental = rules.isEmpty() ? "{}" :
+                "{\"HostResolverRules\":{\"host_resolver_rules\":\"" + rules + "\"}}";
 
         File cacheDir = new File(context.getCacheDir(), "cronet");
         if (!cacheDir.exists()) cacheDir.mkdirs();
@@ -137,15 +148,23 @@ public class CronetInterceptor implements Interceptor {
     @Override
     public Response intercept(Chain chain) throws IOException {
         Request request = chain.request();
-        if (!shouldInterceptHost(request.url().host())) {
+        if (!request.url().isHttps() || request.url().port() != 443 || !shouldInterceptHost(request.url().host())) {
             return chain.proceed(request);
         }
+        if (chain.call().isCanceled()) throw new IOException("Canceled");
+        CronetEngine engine = acquire(context, request.url().host());
+        if (engine == null) return chain.proceed(request);
+        try {
+            return send(chain, request, engine);
+        } finally {
+            release();
+        }
+    }
+
+    private Response send(Chain chain, Request request, CronetEngine engine) throws IOException {
         String url = request.url().toString();
         String method = request.method();
-        String path = request.url().encodedPath();
-        String query = request.url().encodedQuery();
-        String shortUrl = path + (query != null ? "?" + query : "");
-
+        String shortUrl = request.url().host();
         long startTime = System.nanoTime();
         Log.d(TAG, "──→ " + method + " " + shortUrl);
 
@@ -156,10 +175,17 @@ public class CronetInterceptor implements Interceptor {
         final long[] ttfb = {0};
 
         UrlRequest.Builder builder = engine.newUrlRequestBuilder(url, new UrlRequest.Callback() {
+            private int redirects;
+            private final byte[] scratch = new byte[32768];
             @Override
             public void onRedirectReceived(UrlRequest req, UrlResponseInfo info, String newUrl) {
-                long elapsed = (System.nanoTime() - startTime) / 1_000_000;
-                Log.d(TAG, "  ↳ redirect [" + elapsed + "ms] → " + newUrl);
+                okhttp3.HttpUrl target = okhttp3.HttpUrl.parse(newUrl);
+                if (++redirects > 5 || target == null || !target.isHttps() || target.port() != 443
+                        || !target.host().equals(request.url().host())) {
+                    error[0] = new IOException("Unexpected Cronet redirect");
+                    req.cancel();
+                    return;
+                }
                 req.followRedirect();
             }
 
@@ -181,9 +207,8 @@ public class CronetInterceptor implements Interceptor {
                     req.cancel();
                     return;
                 }
-                byte[] tmp = new byte[remaining];
-                buf.get(tmp);
-                bos.write(tmp, 0, remaining);
+                buf.get(scratch, 0, remaining);
+                bos.write(scratch, 0, remaining);
                 buf.clear();
                 req.read(buf);
             }
@@ -196,7 +221,7 @@ public class CronetInterceptor implements Interceptor {
             @Override
             public void onFailed(UrlRequest req, UrlResponseInfo info, CronetException e) {
                 long elapsed = (System.nanoTime() - startTime) / 1_000_000;
-                Log.e(TAG, "  ✗ failed [" + elapsed + "ms] " + e.getMessage());
+                Log.e(TAG, "  ✗ failed [" + elapsed + "ms] " + e.getClass().getSimpleName());
                 error[0] = e;
                 latch.countDown();
             }
@@ -228,7 +253,7 @@ public class CronetInterceptor implements Interceptor {
                     org.chromium.net.UploadDataProviders.create(bodyBytes),
                     sExecutor
             );
-            if (contentType != null) {
+            if (contentType != null && request.header("Content-Type") == null) {
                 builder.addHeader("Content-Type", contentType.toString());
             }
             builder.setHttpMethod(method);
@@ -284,8 +309,8 @@ public class CronetInterceptor implements Interceptor {
         }
         if (error[0] != null) {
             long elapsed = (System.nanoTime() - startTime) / 1_000_000;
-            Log.e(TAG, "←── " + method + " " + shortUrl + " FAILED [" + elapsed + "ms] " + error[0].getMessage());
-            throw new IOException("Cronet failed: " + error[0].getMessage(), error[0]);
+            Log.e(TAG, "←── " + method + " " + shortUrl + " FAILED [" + elapsed + "ms] " + error[0].getClass().getSimpleName());
+            throw new IOException("Cronet failed: " + error[0].getClass().getSimpleName(), error[0]);
         }
 
         if (responseInfo[0] == null) {

@@ -283,6 +283,7 @@ public class Manager {
 
     public static OkHttpClient buildDownloadOkHttpClient(OkHttpClient base, ProgressTracker displayProgress) {
         OkHttpClient.Builder builder = base.newBuilder()
+                .connectionPool(new okhttp3.ConnectionPool(5, 2, java.util.concurrent.TimeUnit.MINUTES))
                 .protocols(java.util.Collections.singletonList(okhttp3.Protocol.HTTP_1_1));
         builder.networkInterceptors().remove(displayProgress.getInterceptor());
         return builder.build();

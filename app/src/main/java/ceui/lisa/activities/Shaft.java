@@ -968,23 +968,9 @@ public class Shaft extends Application implements ServicesProvider {
         // 「已断流N/Ms」分母(Manager.getDownloadReadTimeoutMillis)也随之跟随。
         glideBuilder.readTimeout(
                 sSettings.getImageReadTimeoutSeconds(), java.util.concurrent.TimeUnit.SECONDS);
-        // issue #865: 直连覆盖(HttpDns 硬编码 210.140.139.x + 无 SNI 的 TLS)只对
-        // 原始 i.pximg.net 有效，会打死 pixiv.cat / 自定义反代。所以非 PIXIV 模式下
-        // 图片客户端退回系统 DNS + 标准 TLS。API 客户端(Retro/Client 的 Cronet 直连)
-        // 与本客户端相互独立，不受影响。
+        // Direct image DNS is scoped to official hosts. Retain system trust and hostname checks.
         if (sSettings.isDirectConnect()
                 && !ceui.lisa.http.ImageHostManager.INSTANCE.requiresStandardClient()) {
-            // 图片走 https://i.pximg.net 原始 URL，在 OkHttp 层面：
-            // 1. 自定义 DNS 绕过 DNS 污染
-            // 2. 无 SNI 的 TLS 绕过 GFW（图片服务器不要求 SNI）
-            // 3. HTTP/1.1 已在上面统一强制（既避免 H2 写坏崩溃，也避免 H2 复用连接被 GFW 整体干扰）
-            try {
-                ceui.lisa.http.TrustAllCertManager trustManager = new ceui.lisa.http.TrustAllCertManager();
-                glideBuilder.sslSocketFactory(new ceui.lisa.http.RubySSLSocketFactory(), trustManager);
-                glideBuilder.hostnameVerifier((hostname, session) -> true);
-            } catch (Exception e) {
-                Timber.e(e, "Direct-connect SSL init error");
-            }
             glideBuilder.dns(ceui.lisa.http.HttpDns.getInstance());
             glideBuilder.connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS);
             // 读超时不再在这里硬编码：已按「网络设置 → 图片读超时」在 if 外统一设置(直连默认 30s)。

@@ -30,6 +30,7 @@ class TemplateMatcher private constructor(
     private val regex: Regex,
     private val idGroup: Int,
     private val pageGroup: Int,
+    private val artistGroup: Int,
 ) {
 
     /**
@@ -47,7 +48,8 @@ class TemplateMatcher private constructor(
         } else {
             null
         }
-        return NameMatch(illustId = id, printedPage = printedPage, pageBase = pageBase, source = source)
+        return NameMatch(illustId = id, printedPage = printedPage, pageBase = pageBase, source = source,
+            artistId = m.groupValues.getOrNull(artistGroup)?.toLongOrNull())
     }
 
     override fun toString(): String = "TemplateMatcher($source, base=$pageBase)"
@@ -86,6 +88,7 @@ class TemplateMatcher private constructor(
                     regex = Regex(builder.build()),
                     idGroup = builder.idGroup,
                     pageGroup = builder.pageGroup,
+                    artistGroup = builder.artistGroup,
                 )
             } catch (_: Exception) {
                 null
@@ -148,6 +151,8 @@ class TemplateMatcher private constructor(
         private var groupCount = 0
         var idGroup = -1
             private set
+        var artistGroup = -1
+            private set
         var pageGroup = -1
             private set
         var pageIsOneBased = false
@@ -182,7 +187,11 @@ class TemplateMatcher private constructor(
                     pageIsOneBased = node.name == "page1"
                     pattern.append("(\\d{1,6})")
                 }
-                "pages", "author_id", "w", "h", "series_order" -> pattern.append("(?:\\d{1,12})")
+                "author_id" -> {
+                    artistGroup = ++groupCount
+                    pattern.append("(\\d{1,12})")
+                }
+                "pages", "w", "h", "series_order" -> pattern.append("(?:\\d{1,12})")
                 "ext" -> pattern.append("(?:[A-Za-z0-9]{1,8})")
                 "created" -> pattern.append(datePattern(node.format))
                 // title / author 以及任何将来新增的文本变量：惰性 + 限长。
@@ -242,6 +251,7 @@ data class NameMatch(
     val pageBase: PageBase,
     /** 命中的模板来源，给"识别方式"这类调试信息用。 */
     val source: String,
+    val artistId: Long? = null,
 )
 // 想拿 0 基页码，走 PageBaseInference —— 单个 NameMatch 上不提供换算。
 // `p1` 是第 0 页还是第 1 页取决于页码基准，而基准要拿同一作品所有页一起判；

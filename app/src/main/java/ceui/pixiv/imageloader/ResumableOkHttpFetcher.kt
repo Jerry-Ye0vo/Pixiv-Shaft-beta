@@ -33,7 +33,7 @@ class ResumableOkHttpFetcher(
     private val clientProvider: () -> OkHttpClient = {
         val app = Shaft.getContext() as Shaft
         // Retain the page download client's H1.1 and interceptor policy after sharing its source.
-        ceui.lisa.core.Manager.buildDownloadOkHttpClient(app.okHttpClient, app.downloadProgress)
+        originalClient(app.okHttpClient, app.downloadProgress)
     },
     private val contextProvider: () -> Context = { Shaft.getContext() },
     private val cacheDirProvider: () -> File = { OriginalImageCacheManager.getCacheDir(contextProvider()) },
@@ -42,6 +42,18 @@ class ResumableOkHttpFetcher(
 ) : ImageFetcher {
 
     companion object : ImageFetcher {
+        private var source: OkHttpClient? = null
+        private var derived: OkHttpClient? = null
+
+        @Synchronized
+        private fun originalClient(base: OkHttpClient, tracker: ceui.pixiv.progress.ProgressTracker): OkHttpClient {
+            if (source !== base) {
+                derived = ceui.lisa.core.Manager.buildDownloadOkHttpClient(base, tracker)
+                source = base
+            }
+            return checkNotNull(derived)
+        }
+
         private val defaultInstance = ResumableOkHttpFetcher(
             legacyStagingDirProvider = { File(Shaft.getContext().cacheDir, StageStore.STAGE_DIR_NAME) },
         )
@@ -71,6 +83,18 @@ class ResumableOkHttpFetcher(
 
     // 调用方是 ImageTaskRegistry.scope（Main.immediate）：从查缓存、读 .part / manifest 起就全在 IO 上做。
     override suspend fun fetch(url: String, onProgress: (Int) -> Unit): File = withContext(Dispatchers.IO) {
+        try {
+            attempt(url, onProgress)
+        } catch (_: InvalidPartial) {
+            // Retry once inside the same queue lease, after closing the rejected response.
+            currentCoroutineContext().ensureActive()
+            attempt(url, onProgress)
+        }
+    }
+
+    private class InvalidPartial : IOException("Inconsistent range response")
+
+    private suspend fun attempt(url: String, onProgress: (Int) -> Unit): File = withContext(Dispatchers.IO) {
         val cacheDir = cacheDirProvider()
         val cached = OriginalImageCacheManager.find(cacheDir, url)
         if (cached != null) {
@@ -107,6 +131,7 @@ class ResumableOkHttpFetcher(
 
         val reqBuilder = Request.Builder()
             .url(networkUrl)
+            .header("Accept-Encoding", "identity")
             .header(Params.MAP_KEY_SMALL, Params.IMAGE_REFERER)
             .header(Params.USER_AGENT, Params.PHONE_MODEL)
             .header("x-client-time", pixivHeaders.xClientTime)
@@ -114,7 +139,7 @@ class ResumableOkHttpFetcher(
 
         if (existingLen > 0) {
             reqBuilder.header("Range", "bytes=$existingLen-")
-            if (manifest != null && manifest.validator != null &&
+            if (manifest != null && manifest.validator != null && !manifest.validator.startsWith("W/", true) &&
                 (manifest.validatorType == StageStore.VALIDATOR_ETAG ||
                         manifest.validatorType == StageStore.VALIDATOR_LASTMOD)
             ) {
@@ -144,6 +169,21 @@ class ResumableOkHttpFetcher(
             val contentRange = response.header("Content-Range")
 
             val decision = StageStore.decideWrite(code, contentRange, contentLength, existingLen)
+            if (code == 206 || code == 416) {
+                val validator = when (manifest?.validatorType) {
+                    StageStore.VALIDATOR_ETAG -> response.header("ETag")
+                    StageStore.VALIDATOR_LASTMOD -> response.header("Last-Modified")
+                    else -> null
+                }
+                if (decision.mode == StageStore.WriteMode.ABORT ||
+                    (validator != null && validator != manifest?.validator) ||
+                    (manifest != null && manifest.total > 0 && manifest.total != decision.total) ||
+                    response.header("Content-Encoding")?.equals("identity", true) == false) {
+                    StageStore.clear(stagingDir, key)
+                    if (existingLen > 0) throw InvalidPartial()
+                    throw IOException("Invalid partial response")
+                }
+            }
             Timber.d(
                 "[ResumableFetcher] url=${url.substringAfterLast('/')} code=$code mode=${decision.mode} start=${decision.startOffset} total=${decision.total}"
             )
@@ -161,6 +201,10 @@ class ResumableOkHttpFetcher(
 
                 StageStore.WriteMode.FRESH, StageStore.WriteMode.APPEND -> {
                     val responseBody = body ?: throw IOException("Empty response body")
+                    // A fresh body invalidates all previous bytes before we publish its new validator.
+                    if (decision.mode == StageStore.WriteMode.FRESH && existingLen > 0) {
+                        StageStore.clear(stagingDir, key)
+                    }
                     StageStore.writeManifest(
                         metaFile,
                         StageStore.buildManifest(

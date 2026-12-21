@@ -29,6 +29,11 @@ abstract class ProfileAnalyticsDao {
     @Query("SELECT targetId,payloadJson FROM bookmark_mirror_table " +
         "WHERE shelfKey=:shelfKey AND targetId>:after ORDER BY targetId LIMIT :limit")
     internal abstract fun bookmarkBatch(shelfKey: String, after: Long, limit: Int): List<ProfileBookmarkRow>
+    @Query("UPDATE illust_download_table SET filePath=:dest WHERE fileName=:name AND filePath=:src AND illustId=:pid")
+    abstract fun relocateDownload(name: String, pid: Long, src: String, dest: String): Int
+    @Query("UPDATE local_image_tags SET uri=:dest WHERE uri=:src")
+    abstract fun relocateTags(src: String, dest: String): Int
+
     @Query("SELECT * FROM local_image_tags WHERE uri=:uri AND modelVersion=:model LIMIT 1")
     abstract fun findTags(uri: String, model: String): LocalImageTags?
     @Query("SELECT * FROM local_image_tags WHERE sha256=:hash AND modelVersion=:model LIMIT 1")

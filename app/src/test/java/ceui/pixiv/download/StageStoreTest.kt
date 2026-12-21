@@ -262,6 +262,15 @@ class StageStoreTest {
         assertEquals(0, StageStore.sweepOrphans(File("/no/such/dir/here"), 1000, 5000))
     }
 
+    @Test fun rejectInconsistentOpenEndedRange() {
+        for (header in listOf("bytes 500-900/1000", "bytes 500-1000/1000", "bytes 500-999/999")) {
+            assertEquals(StageStore.WriteMode.ABORT, StageStore.decideWrite(206, header, 500, 500).mode)
+        }
+        assertEquals(StageStore.WriteMode.ABORT, StageStore.decideWrite(206, "bytes 500-999/1000", 1, 500).mode)
+        assertEquals(StageStore.WriteMode.ABORT, StageStore.decideWrite(416, "bytes 0-9/10", 0, 10).mode)
+        assertEquals(StageStore.VALIDATOR_LASTMOD, StageStore.buildManifest("url", "W/weak", "date", 1).validatorType)
+    }
+
     private inline fun withTmpDir(body: (File) -> Unit) {
         val dir = File.createTempFile("stagestore_", "_d").apply { delete(); mkdirs() }
         try {

@@ -25,7 +25,7 @@ internal data class ProfileMetadata(
 
 /** Read only metadata; multi-page image URLs, captions and other large fields are skipped. */
 internal object ProfileMetadataReader {
-    fun read(json: String?, fallbackId: Long = 0, novel: Boolean = false): ProfileMetadata {
+    fun read(json: String?, fallbackId: Long = 0, novel: Boolean = false, includeTags: Boolean = true): ProfileMetadata {
         var id = fallbackId
         var kind = if (novel) "novel" else "unknown"
         var authorId = 0L
@@ -50,7 +50,7 @@ internal object ProfileMetadataReader {
                         }
                         r.endObject()
                     } else r.skipValue()
-                    "tags" -> if (r.peek() == JsonToken.BEGIN_ARRAY) {
+                    "tags" -> if (includeTags && r.peek() == JsonToken.BEGIN_ARRAY) {
                         r.beginArray()
                         while (r.hasNext()) {
                             if (r.peek() == JsonToken.STRING) {
