@@ -13,7 +13,7 @@
     <string name="artist_failed">整理已停止。请检查目录写入权限和文件状态，重新选择同一目录以核对未完成的移动。</string>
     <string name="artist_rules">校准命名格式</string>
     <string name="artist_rule_summary">%1$s\n共 %2$d 张，已匹配 %3$d 张 · %4$s</string>
-    <string name="artist_guide">请选择样例中代表作品 ID 或画师 UID 的数字。规则只保存在此目录，对同格式文件重新预览。只接受本地记录能核对的 ID。</string>
+    <string name="artist_guide">请选择样例中代表作品 ID 或画师 UID 的数字。规则只保存在此目录，对同格式文件重新预览。没有本地记录时，可单独确认样例中的画师 UID。</string>
     <string name="artist_pid">第 %1$d 个数字是作品 ID（%2$d）</string>
     <string name="artist_uid">第 %1$d 个数字是画师 UID（%2$d）</string>
     <string name="artist_auto">自动识别</string>
@@ -26,4 +26,7 @@
     <string name="artist_record">下载记录</string>
     <string name="artist_pair">作品和画师 ID 一致</string>
     <string name="artist_learned">同格式样本</string>
+    <string name="artist_uid_info">默认只匹配本地已知画师。若已确定样例中的 %1$d 是画师 UID，可另外允许同格式、同位置的这个值。没有昵称时会使用 UID 建目录，冲突文件仍会跳过。</string>
+    <string name="artist_uid_known">只匹配本地已知画师</string>
+    <string name="artist_uid_confirm">同时确认 UID %1$d</string>
 </resources>

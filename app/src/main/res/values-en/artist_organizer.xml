@@ -1,0 +1,32 @@
+<resources>
+    <string name="artist_sort">Organize images by artist</string>
+    <string name="artist_info">Select a device or SD card folder, including subfolders. Only local downloads and the current account’s mirrored bookmarks are used. After confirmation, images move to Artist (UID) folders under the selected folder. Names and download settings stay unchanged.</string>
+    <string name="artist_pick">Choose folder and preview</string>
+    <string name="artist_local">Choose device storage or an SD card. Cloud storage is unsupported.</string>
+    <string name="artist_progress">Scanned %1$d images. Checking local records…</string>
+    <string name="artist_moving">Moved %1$d of %2$d</string>
+    <string name="artist_summary">Scanned %1$d, ready to move %2$d\nAlready organized %3$d, conflicting records %4$d. Uncertain files stay in place.</string>
+    <string name="artist_limit">Scan limit reached. Choose a smaller subfolder.</string>
+    <string name="artist_note">Duplicate names, changed files and unsupported moves are skipped. Cancel stops future moves only.</string>
+    <string name="artist_move">Confirm move</string>
+    <string name="artist_done">Moved %1$d, skipped %2$d during transfer.</string>
+    <string name="artist_failed">Stopped. Check write access and file status, then select the same folder to reconcile pending moves.</string>
+    <string name="artist_rules">Identify filename fields</string>
+    <string name="artist_rule_summary">%1$s\n%3$d of %2$d matched · %4$s</string>
+    <string name="artist_guide">Choose the artwork ID or artist UID in the sample. Rules apply to this folder and refresh the preview for matching names. You can confirm a specific UID without local records.</string>
+    <string name="artist_pid">Field %1$d is the artwork ID (%2$d)</string>
+    <string name="artist_uid">Field %1$d is the artist UID (%2$d)</string>
+    <string name="artist_auto">Automatic</string>
+    <string name="artist_skip">Skip this format</string>
+    <string name="artist_rule">Calibrated</string>
+    <string name="artist_prev">Previous</string>
+    <string name="artist_next">Next</string>
+    <string name="artist_return">Back to preview</string>
+    <string name="artist_entry">%1$s\n→ %2$s　·　%3$s</string>
+    <string name="artist_record">Download record</string>
+    <string name="artist_pair">IDs agree</string>
+    <string name="artist_learned">Matching samples</string>
+    <string name="artist_uid_info">By default only known artists match. If %1$d is an artist UID, you can also allow this exact value in this field and format. Unknown names use the UID. Conflicts are skipped.</string>
+    <string name="artist_uid_known">Known artists only</string>
+    <string name="artist_uid_confirm">Also confirm UID %1$d</string>
+</resources>

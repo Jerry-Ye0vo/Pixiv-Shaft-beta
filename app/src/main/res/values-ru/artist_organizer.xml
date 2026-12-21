@@ -1,0 +1,32 @@
+<resources>
+    <string name="artist_sort">Разложить изображения по авторам</string>
+    <string name="artist_info">Выберите папку на устройстве или SD-карте. Поиск включает подпапки и использует локальные записи загрузок и закладок текущего аккаунта. После подтверждения файлы переместятся в папки «Автор (UID)». Имена и настройки загрузки сохранятся.</string>
+    <string name="artist_pick">Выбрать папку и просмотреть</string>
+    <string name="artist_local">Выберите папку на устройстве или SD-карте. Облачное хранилище не поддерживается.</string>
+    <string name="artist_progress">Найдено %1$d. Проверка записей…</string>
+    <string name="artist_moving">Перемещено %1$d из %2$d</string>
+    <string name="artist_summary">Найдено %1$d, к перемещению %2$d\nУже разложено %3$d, конфликтов %4$d. Остальные файлы останутся на месте.</string>
+    <string name="artist_limit">Достигнут предел. Выберите папку поменьше.</string>
+    <string name="artist_note">Файлы с совпадающими именами, изменённые и недоступные для переноса пропускаются. Отмена остановит только следующие перемещения.</string>
+    <string name="artist_move">Переместить</string>
+    <string name="artist_done">Перемещено %1$d, пропущено %2$d.</string>
+    <string name="artist_failed">Остановлено. Проверьте права записи и файлы. Снова выберите ту же папку для проверки незавершённых перемещений.</string>
+    <string name="artist_rules">Настроить формат имён</string>
+    <string name="artist_rule_summary">%1$s\nСовпадений %3$d из %2$d · %4$s</string>
+    <string name="artist_guide">Выберите ID работы или UID автора в примере. Правило применяется в этой папке к именам того же формата. Предпросмотр обновится. Без записей можно подтвердить UID из примера.</string>
+    <string name="artist_pid">Число №%1$d — ID работы (%2$d)</string>
+    <string name="artist_uid">Число №%1$d — UID автора (%2$d)</string>
+    <string name="artist_auto">Автоматически</string>
+    <string name="artist_skip">Пропускать формат</string>
+    <string name="artist_rule">Настроено</string>
+    <string name="artist_prev">Назад</string>
+    <string name="artist_next">Далее</string>
+    <string name="artist_return">К просмотру</string>
+    <string name="artist_entry">%1$s\n→ %2$s　·　%3$s</string>
+    <string name="artist_record">Запись загрузки</string>
+    <string name="artist_pair">Оба ID совпали</string>
+    <string name="artist_learned">Примеры этого формата</string>
+    <string name="artist_uid_info">По умолчанию учитываются известные авторы. Если %1$d — UID автора, можно разрешить это значение в этом поле и формате. Если имя неизвестно, используется UID. Конфликты пропускаются.</string>
+    <string name="artist_uid_known">Только известные авторы</string>
+    <string name="artist_uid_confirm">Также подтвердить UID %1$d</string>
+</resources>

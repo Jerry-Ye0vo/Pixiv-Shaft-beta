@@ -1,0 +1,32 @@
+<resources>
+    <string name="artist_sort">Resimleri sanatçıya göre düzenle</string>
+    <string name="artist_info">Cihazda veya SD kartta bir klasör seçin. Alt klasörler de taranır. Yerel indirme geçmişi ve geçerli hesabın yerel yer imleri kullanılır. Onaydan sonra dosyalar Sanatçı (UID) klasörlerine taşınır. Adlar ve indirme ayarları korunur.</string>
+    <string name="artist_pick">Klasör seç ve önizle</string>
+    <string name="artist_local">Cihaz veya SD kart seçin. Bulut depolama desteklenmiyor.</string>
+    <string name="artist_progress">%1$d resim tarandı. Kayıtlar denetleniyor…</string>
+    <string name="artist_moving">%1$d / %2$d taşındı</string>
+    <string name="artist_summary">Taranan %1$d, taşınacak %2$d\nDüzenlenen %3$d, çakışan %4$d. Belirsiz resimler yerinde kalır.</string>
+    <string name="artist_limit">Tarama sınırına ulaşıldı. Daha küçük bir klasör seçin.</string>
+    <string name="artist_note">Aynı adlı, değişen veya taşınamayan dosyalar atlanır. İptal yalnızca sonraki işlemleri durdurur.</string>
+    <string name="artist_move">Taşımayı onayla</string>
+    <string name="artist_done">%1$d taşındı, %2$d atlandı.</string>
+    <string name="artist_failed">Durduruldu. Yazma iznini ve dosyaları denetleyin. Bekleyen taşıma işlemleri için aynı klasörü yeniden seçin.</string>
+    <string name="artist_rules">Dosya adı alanlarını belirle</string>
+    <string name="artist_rule_summary">%1$s\n%3$d / %2$d eşleşti · %4$s</string>
+    <string name="artist_guide">Örnekte eser veya sanatçı kimliğini seçin. Kural bu klasördeki aynı biçime uygulanır ve önizleme yenilenir. Yerel kayıt yoksa örnekteki UID ayrıca onaylanabilir.</string>
+    <string name="artist_pid">%1$d. sayı eser kimliği (%2$d)</string>
+    <string name="artist_uid">%1$d. sayı sanatçı kimliği (%2$d)</string>
+    <string name="artist_auto">Otomatik</string>
+    <string name="artist_skip">Bu biçimi atla</string>
+    <string name="artist_rule">Ayarlandı</string>
+    <string name="artist_prev">Önceki</string>
+    <string name="artist_next">Sonraki</string>
+    <string name="artist_return">Önizlemeye dön</string>
+    <string name="artist_entry">%1$s\n→ %2$s　·　%3$s</string>
+    <string name="artist_record">İndirme kaydı</string>
+    <string name="artist_pair">Kimlikler eşleşiyor</string>
+    <string name="artist_learned">Aynı biçimdeki örnekler</string>
+    <string name="artist_uid_info">Varsayılan olarak bilinen sanatçılar eşleşir. %1$d sanatçı kimliği ise bu biçimde aynı alandaki bu değere de izin verebilirsiniz. Ad yoksa UID kullanılır. Çakışmalar atlanır.</string>
+    <string name="artist_uid_known">Yalnızca bilinen sanatçılar</string>
+    <string name="artist_uid_confirm">UID %1$d değerini de onayla</string>
+</resources>

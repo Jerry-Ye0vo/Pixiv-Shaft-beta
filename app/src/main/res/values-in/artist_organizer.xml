@@ -1,0 +1,32 @@
+<resources>
+    <string name="artist_sort">Atur gambar menurut ilustrator</string>
+    <string name="artist_info">Pilih folder perangkat atau kartu SD beserta subfoldernya. Hanya catatan unduhan lokal dan salinan markah akun aktif yang digunakan. Setelah dikonfirmasi, gambar dipindahkan ke folder Ilustrator (UID). Nama file dan pengaturan unduhan tetap sama.</string>
+    <string name="artist_pick">Pilih folder dan pratinjau</string>
+    <string name="artist_local">Pilih perangkat atau kartu SD. Penyimpanan cloud tidak didukung.</string>
+    <string name="artist_progress">%1$d gambar dipindai. Memeriksa catatan…</string>
+    <string name="artist_moving">%1$d dari %2$d dipindahkan</string>
+    <string name="artist_summary">Dipindai %1$d, siap dipindahkan %2$d\nSudah tertata %3$d, konflik %4$d. Gambar yang belum pasti tetap di tempatnya.</string>
+    <string name="artist_limit">Batas tercapai. Pilih subfolder yang lebih kecil.</string>
+    <string name="artist_note">File bernama sama, berubah, atau tidak bisa dipindahkan akan dilewati. Pembatalan hanya menghentikan langkah berikutnya.</string>
+    <string name="artist_move">Konfirmasi pemindahan</string>
+    <string name="artist_done">Dipindahkan %1$d, dilewati %2$d.</string>
+    <string name="artist_failed">Dihentikan. Periksa izin tulis dan file, lalu pilih folder yang sama untuk memeriksa pemindahan yang tertunda.</string>
+    <string name="artist_rules">Atur format nama file</string>
+    <string name="artist_rule_summary">%1$s\n%3$d dari %2$d cocok · %4$s</string>
+    <string name="artist_guide">Pilih ID karya atau UID ilustrator pada contoh. Aturan hanya berlaku untuk format yang sama di folder ini. Pratinjau diperbarui. Tanpa catatan, UID contoh bisa dikonfirmasi tersendiri.</string>
+    <string name="artist_pid">Angka ke-%1$d adalah ID karya (%2$d)</string>
+    <string name="artist_uid">Angka ke-%1$d adalah UID ilustrator (%2$d)</string>
+    <string name="artist_auto">Otomatis</string>
+    <string name="artist_skip">Lewati format ini</string>
+    <string name="artist_rule">Diatur</string>
+    <string name="artist_prev">Sebelumnya</string>
+    <string name="artist_next">Berikutnya</string>
+    <string name="artist_return">Kembali ke pratinjau</string>
+    <string name="artist_entry">%1$s\n→ %2$s　·　%3$s</string>
+    <string name="artist_record">Catatan unduhan</string>
+    <string name="artist_pair">Kedua ID cocok</string>
+    <string name="artist_learned">Contoh serupa</string>
+    <string name="artist_uid_info">Secara bawaan hanya ilustrator yang dikenal yang cocok. Jika %1$d adalah UID ilustrator, izinkan juga nilai ini di posisi dan format yang sama. Jika nama tidak ada, UID digunakan. Konflik dilewati.</string>
+    <string name="artist_uid_known">Hanya ilustrator yang dikenal</string>
+    <string name="artist_uid_confirm">Konfirmasi juga UID %1$d</string>
+</resources>

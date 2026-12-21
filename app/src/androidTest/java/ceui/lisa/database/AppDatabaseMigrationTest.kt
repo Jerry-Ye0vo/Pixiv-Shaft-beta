@@ -18,7 +18,8 @@ class AppDatabaseMigrationTest {
     @Test
     fun relocateOnlyMatchingDownloadAndItsCachedTags() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
-        androidx.room.Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build().use { db ->
+        val db = androidx.room.Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
+        try {
             val dao = db.profileAnalyticsDao()
             db.downloadDao().insertDownload(DownloadEntity().apply {
                 fileName = "art.jpg"
@@ -35,6 +36,8 @@ class AppDatabaseMigrationTest {
             assertEquals("new", db.downloadDao().getPathByFileName("art.jpg"))
             assertNull(dao.findTags("old", "model"))
             assertEquals("hash", dao.findTags("new", "model")?.sha256)
+        } finally {
+            db.close()
         }
     }
 

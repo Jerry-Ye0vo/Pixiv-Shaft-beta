@@ -89,7 +89,15 @@ public class CronetInterceptor implements Interceptor {
             String rules = resolverRules(host);
             if (shared == null || !rules.equals(currentRules)) {
                 try {
-                    if (shared != null) shared.shutdown();
+                    if (shared != null) {
+                        // A cancelled call may still be draining its native callback.
+                        try {
+                            shared.shutdown();
+                        } catch (IllegalStateException busy) {
+                            users++;
+                            return shared;
+                        }
+                    }
                     shared = buildEngine(context, rules);
                     currentRules = rules;
                 } catch (LinkageError | RuntimeException e) {

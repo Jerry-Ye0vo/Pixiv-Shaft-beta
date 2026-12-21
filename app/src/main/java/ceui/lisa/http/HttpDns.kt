@@ -49,7 +49,7 @@ class HttpDns private constructor() : Dns {
 
     companion object {
         private val API = setOf("app-api.pixiv.net", "oauth.secure.pixiv.net", "www.pixiv.net")
-        private val IMAGES = setOf("i.pximg.net", "i-cf.pximg.net", "s.pximg.net")
+        private val IMAGES = setOf("i.pximg.net", "s.pximg.net")
         private val IMAGE_FALLBACK = listOf("210.140.139.134", "210.140.139.133", "210.140.139.131")
         private val API_FALLBACK = listOf(CronetInterceptor.CF_IP_PRIMARY, CronetInterceptor.CF_IP_SECONDARY)
         private fun secure() = Shaft.sSettings?.isUseSecureDns == true

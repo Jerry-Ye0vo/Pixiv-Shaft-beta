@@ -1,0 +1,32 @@
+<resources>
+    <string name="artist_sort">保存済みの画像を作者別に整理</string>
+    <string name="artist_info">端末または SD カードのフォルダを選択します。サブフォルダも対象です。端末のダウンロード履歴と現在のアカウントのローカルブックマークを照合します。確認後、選択先の「作者名 (UID)」へ移動します。ファイル名とダウンロード設定は変わりません。</string>
+    <string name="artist_pick">フォルダを選んでプレビュー</string>
+    <string name="artist_local">端末または SD カードを選択してください。クラウドは非対応です。</string>
+    <string name="artist_progress">%1$d 件をスキャン。履歴と照合中…</string>
+    <string name="artist_moving">%2$d 件中 %1$d 件を移動</string>
+    <string name="artist_summary">%1$d 件のうち移動予定 %2$d 件\n整理済み %3$d 件、情報の不一致 %4$d 件。特定できない画像は移動しません。</string>
+    <string name="artist_limit">上限に達しました。小さいフォルダを選択してください。</string>
+    <string name="artist_note">同名、変更済み、移動非対応のファイルはスキップします。キャンセルしても移動済みのファイルは戻りません。</string>
+    <string name="artist_move">移動を確定</string>
+    <string name="artist_done">%1$d 件を移動、%2$d 件をスキップしました。</string>
+    <string name="artist_failed">停止しました。書き込み権限とファイルの状態を確認し、同じフォルダを選択して未完了の移動を確認してください。</string>
+    <string name="artist_rules">ファイル名の形式を指定</string>
+    <string name="artist_rule_summary">%1$s\n%2$d 件中 %3$d 件が一致 · %4$s</string>
+    <string name="artist_guide">例から作品 ID または作者 UID を選びます。このフォルダ内の同じ形式を再プレビューします。履歴がなくても例の UID を個別に確認できます。</string>
+    <string name="artist_pid">%1$d 番目の数字が作品 ID（%2$d）</string>
+    <string name="artist_uid">%1$d 番目の数字が作者 UID（%2$d）</string>
+    <string name="artist_auto">自動判定</string>
+    <string name="artist_skip">この形式を除外</string>
+    <string name="artist_rule">指定済み</string>
+    <string name="artist_prev">前へ</string>
+    <string name="artist_next">次へ</string>
+    <string name="artist_return">プレビューへ</string>
+    <string name="artist_entry">%1$s\n→ %2$s　·　%3$s</string>
+    <string name="artist_record">ダウンロード履歴</string>
+    <string name="artist_pair">両方の ID が一致</string>
+    <string name="artist_learned">同じ形式の例</string>
+    <string name="artist_uid_info">通常は既知の作者のみ照合します。%1$d が作者 UID なら同じ形式の同じ位置でこの値を許可できます。名前が不明な場合は UID を使い、不一致は除外します。</string>
+    <string name="artist_uid_known">既知の作者のみ</string>
+    <string name="artist_uid_confirm">UID %1$d も確認</string>
+</resources>

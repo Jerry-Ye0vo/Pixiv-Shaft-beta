@@ -1,0 +1,32 @@
+<resources>
+    <string name="artist_sort">저장된 이미지를 작가별로 정리</string>
+    <string name="artist_info">기기 또는 SD 카드의 폴더와 하위 폴더를 검색합니다. 기기의 다운로드 기록과 현재 계정에 저장된 북마크 사본을 대조합니다. 확인 후 선택한 폴더의 작가명 (UID) 폴더로 옮깁니다. 파일 이름과 다운로드 설정은 유지됩니다.</string>
+    <string name="artist_pick">폴더 선택 및 미리 보기</string>
+    <string name="artist_local">기기 또는 SD 카드의 폴더를 선택하세요. 클라우드는 지원하지 않습니다.</string>
+    <string name="artist_progress">%1$d개 검색, 기록 대조 중…</string>
+    <string name="artist_moving">%2$d개 중 %1$d개 이동</string>
+    <string name="artist_summary">검색 %1$d개, 이동 예정 %2$d개\n이미 정리됨 %3$d개, 정보 충돌 %4$d개. 불확실한 이미지는 이동하지 않습니다.</string>
+    <string name="artist_limit">검색 한도에 도달했습니다. 더 작은 폴더를 선택하세요.</string>
+    <string name="artist_note">이름 중복, 변경된 파일, 이동 불가 파일은 건너뜁니다. 취소해도 완료된 이동은 유지됩니다.</string>
+    <string name="artist_move">이동 확인</string>
+    <string name="artist_done">%1$d개 이동, %2$d개 건너뜀</string>
+    <string name="artist_failed">중단되었습니다. 쓰기 권한과 파일 상태를 확인하고 같은 폴더를 다시 선택해 미완료 이동을 확인하세요.</string>
+    <string name="artist_rules">파일 이름 형식 지정</string>
+    <string name="artist_rule_summary">%1$s\n%2$d개 중 %3$d개 일치 · %4$s</string>
+    <string name="artist_guide">예시에서 작품 ID 또는 작가 UID를 선택하세요. 이 폴더의 동일한 형식에만 적용하고 다시 미리 봅니다. 기록이 없으면 예시의 UID를 개별 확인할 수 있습니다.</string>
+    <string name="artist_pid">%1$d번째 숫자가 작품 ID (%2$d)</string>
+    <string name="artist_uid">%1$d번째 숫자가 작가 UID (%2$d)</string>
+    <string name="artist_auto">자동 인식</string>
+    <string name="artist_skip">이 형식 건너뛰기</string>
+    <string name="artist_rule">지정됨</string>
+    <string name="artist_prev">이전</string>
+    <string name="artist_next">다음</string>
+    <string name="artist_return">미리 보기로</string>
+    <string name="artist_entry">%1$s\n→ %2$s　·　%3$s</string>
+    <string name="artist_record">다운로드 기록</string>
+    <string name="artist_pair">ID 일치</string>
+    <string name="artist_learned">같은 형식의 예시</string>
+    <string name="artist_uid_info">기본적으로 알려진 작가만 일치합니다. %1$d이 작가 UID라면 같은 형식과 위치의 이 값도 허용할 수 있습니다. 이름이 없으면 UID를 사용하고 충돌은 건너뜁니다.</string>
+    <string name="artist_uid_known">알려진 작가만</string>
+    <string name="artist_uid_confirm">UID %1$d도 확인</string>
+</resources>

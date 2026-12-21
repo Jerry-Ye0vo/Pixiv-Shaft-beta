@@ -41,6 +41,13 @@ class ArtistResolverTest {
         assertEquals(45678L, index.decide("no digits.jpg", 12345678, null).uid)
     }
 
+    @Test fun manualConfirmationCannotGeneralizeToOtherUnknownIdsOrOverrideConflicts() {
+        assertEquals(55555L, index.decide("old-55555.jpg", null, -1, confirmedUid = 55555).uid)
+        assertNull(index.decide("old-55556.jpg", null, -1, confirmedUid = 55555).uid)
+        assertNull(index.decide("old-55555.jpg", 12345678, -1, confirmedUid = 55555).uid)
+        assertNull(index.decide("old-12345678.jpg", null, -1, confirmedUid = 12345678).uid)
+    }
+
     @Test fun learnOnlyFromIndependentConsistentSamples() {
         val file = "海-12345678-秋.jpg"
         repeat(4) { index.observe("作品-33333-画师.png", 33333) }

@@ -31,7 +31,7 @@ internal class ArtistResolver(private val templates: List<TemplateMatcher>) {
     }
 
     /** Positive rule = one-based PID field, negative = one-based UID field, zero = leave in place. */
-    fun decide(filename: String, recordedPid: Long?, rule: Int?, f: Fields = fields(filename)): Decision {
+    fun decide(filename: String, recordedPid: Long?, rule: Int?, f: Fields = fields(filename), confirmedUid: Long? = null): Decision {
         val unknown = Decision(null, Proof.UNKNOWN)
         val conflict = Decision(null, Proof.CONFLICT)
         if (rule == 0) return unknown
@@ -49,7 +49,9 @@ internal class ArtistResolver(private val templates: List<TemplateMatcher>) {
         val ownerHints = ids.filter { it in artists }.distinct()
         if (rule != null) {
             val id = ids.getOrNull(kotlin.math.abs(rule) - 1) ?: return unknown
-            val uid = if (rule > 0) owners[id] else id.takeIf { it in artists }
+            val uid = if (rule > 0) owners[id] else id.takeIf {
+                it in artists || (it == confirmedUid && it !in owners)
+            }
             if (uid == null) return unknown
             if (ownerHints.any { it != uid && it != id } ||
                 candidates.any { it != uid && owners[it] != uid }) return conflict

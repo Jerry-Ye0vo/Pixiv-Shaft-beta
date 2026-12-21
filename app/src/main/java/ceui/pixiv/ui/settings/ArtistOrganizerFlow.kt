@@ -156,8 +156,8 @@ internal class ArtistOrganizerFlow(private val host: Fragment) {
 
     private fun calibrate(org: ArtistOrganizer, plan: ArtistOrganizer.Plan, group: ArtistOrganizer.Group) {
         val app = host.requireContext().applicationContext
-        fun select(rule: Int?) = work { status ->
-            val next = org.plan({ n -> status(app.getString(R.string.artist_progress, n)) }, group.shape to rule)
+        fun select(rule: Int?, confirmed: Long? = null) = work { status ->
+            val next = org.plan({ n -> status(app.getString(R.string.artist_progress, n)) }, ArtistOrganizer.Calibration(group.shape, rule, confirmed))
             preview(org, next)
         }
         panel(R.string.artist_rules, {
@@ -165,7 +165,13 @@ internal class ArtistOrganizerFlow(private val host: Fragment) {
             row(group.examples.joinToString("\n"))
             ArtistResolver.fields(group.examples.first()).values.forEachIndexed { i, number ->
                 row(text(R.string.artist_pid, i + 1, number)) { select(i + 1) }
-                row(text(R.string.artist_uid, i + 1, number)) { select(-i - 1) }
+                row(text(R.string.artist_uid, i + 1, number)) {
+                    panel(R.string.artist_rules, {
+                        row(text(R.string.artist_uid_info, number))
+                        row(text(R.string.artist_uid_known)) { select(-i - 1) }
+                        row(text(R.string.artist_uid_confirm, number)) { select(-i - 1, number) }
+                    }, action = R.string.artist_return) { preview(org, plan) }
+                }
             }
             row(text(R.string.artist_skip)) { select(0) }
             row(text(R.string.artist_auto)) { select(null) }

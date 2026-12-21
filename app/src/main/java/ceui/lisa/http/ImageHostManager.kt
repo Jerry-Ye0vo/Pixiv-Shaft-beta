@@ -14,10 +14,9 @@ package ceui.lisa.http
  *      DownloadItem url stays raw everywhere else (identity / dedup / peek).
  *   3. Shaft.onCreate → hydrates mode + customHost from Settings once at
  *      startup, before the image OkHttpClient is built.
- *   4. Shaft.onCreate (OkHttp) → the directConnect SSL/DNS bypass is gated on
+ *   4. Shaft.onCreate (OkHttp) → the directConnect DNS selection is gated on
  *      [requiresStandardClient]; non-PIXIV modes fall back to system DNS +
- *      standard TLS (the hardcoded 210.140.139.x IPs in HttpDns and the
- *      SNI-skipping factory would break pixiv.cat / arbitrary proxies).
+ *      standard TLS.
  *   5. FragmentSettings → picker row (Pixiv / pixiv.cat / custom URL). Because
  *      the image OkHttpClient is built once at startup and captured by Glide
  *      (same limitation the directConnect toggle has), a mode change persists
@@ -73,7 +72,7 @@ object ImageHostManager {
     /**
      * True when the active host requires standard system DNS + TLS-with-SNI.
      * The OkHttp builder in Shaft.onCreate must consult this before installing
-     * the directConnect DNS / SNI-skip / cert-bypass overrides — those are
+     * the directConnect DNS overrides — those are
      * pinned to Pixiv's CDN IPs and would break any other host.
      */
     fun requiresStandardClient(): Boolean = mode != Mode.PIXIV

@@ -13,8 +13,6 @@ import ceui.lisa.http.HttpDns
 import ceui.lisa.http.IPv4OnlyDns
 import ceui.lisa.http.ImageHostManager
 import ceui.lisa.http.PixivHeaders
-import ceui.lisa.http.RubySSLSocketFactory
-import ceui.lisa.http.TrustAllCertManager
 import ceui.lisa.utils.Params
 import ceui.pixiv.api.Client
 import ceui.pixiv.network.HeaderInterceptor
@@ -225,7 +223,7 @@ data class NetworkAlert(val titleRes: Int, val message: String)
  *   · app-api：H2+H1；直连开启时经 [CronetInterceptor]（QUIC，绕 SNI 阻断）
  *   · pixshaft：H2+H1，始终使用系统 DNS/TLS，不受 Pixiv 直连开关影响
  *   · www.pixiv.net：HTTP/1.1 + [WebHeaderInterceptor]（cookie/Host/UA）；直连开启时经 Cronet
- *   · i.pximg.net：直连开启时无 SNI + 信任所有证书 + 强制 HTTP/1.1（图片服务器按 IP 路由）
+ *   · i.pximg.net：标准 TLS + HTTP/1.1
  *
  * 另含独立的「作品 API 探测」：填插画/漫画 ID，测 /v1/illust/detail 响应时间与内容。
  */
@@ -957,7 +955,7 @@ class NetworkTestViewModel : ViewModel() {
      * （见 [Client] 的 createAPPAPI / createPixshaftService 与 Shaft 图片 client）：
      *   · APP_API：H2+H1；直连开启时挂 [CronetInterceptor]（请求转 QUIC，绕 SNI 阻断）。
      *   · PIXSHAFT：H2+H1 + 系统 DNS/TLS，和线上 pixshaft client 一致。
-     *   · IMAGE：直连开启时无 SNI（[RubySSLSocketFactory]）+ 信任所有证书 + 关主机名校验 + 强制 HTTP/1.1。
+     *   · IMAGE：标准 TLS + HTTP/1.1。
      * 连接池 0 空闲 → 每次调用都重新握手；默认用 [pinnedDns] 把域名钉到本次选定的 IP；
      * 未钉 IP（fake-ip / 代理 / Cronet 绕过）时用线上同一个 [IPv4OnlyDns] 过滤污染的 IPv6
      * ——诊断页必须和线上客户端用同一份白名单，否则测出来的结论不等于用户实际的表现。
@@ -984,16 +982,6 @@ class NetworkTestViewModel : ViewModel() {
                 if (direct) addCronet(builder)
             }
             TargetKind.IMAGE -> {
-                // 直连覆写（无 SNI / HttpDns 硬编码 IP）只对官方 i.pximg.net 有效；
-                // 反代模式（pixiv.cat / 自定义反代）必须走系统 DNS + 标准 TLS。
-                if (direct && !ImageHostManager.requiresStandardClient()) {
-                    try {
-                        builder.sslSocketFactory(RubySSLSocketFactory(), TrustAllCertManager())
-                        builder.hostnameVerifier { _, _ -> true }
-                    } catch (e: Exception) {
-                        Timber.e(e, "image no-SNI SSL init error")
-                    }
-                }
                 // Shaft 的图片客户端全局强制 HTTP/1.1，握手也要复刻这条路径。
                 builder.protocols(listOf(Protocol.HTTP_1_1))
             }
@@ -1017,8 +1005,7 @@ class NetworkTestViewModel : ViewModel() {
     /** 该目标本次握手实际走的路径，标在步骤 label 上让用户看清测的是哪条链路。 */
     private fun handshakePathDesc(cfg: TargetConfig, direct: Boolean): String = when (cfg.kind) {
         TargetKind.IMAGE -> {
-            if (direct && !ImageHostManager.requiresStandardClient()) strRes(R.string.network_test_path_no_sni)
-            else strRes(R.string.network_test_path_standard_tls)
+            strRes(R.string.network_test_path_standard_tls)
         }
         TargetKind.PIXSHAFT -> strRes(R.string.network_test_path_standard_tls)
         else -> if (direct) strRes(R.string.network_test_path_cronet) else strRes(R.string.network_test_path_standard_tls)
@@ -1046,7 +1033,7 @@ class NetworkTestViewModel : ViewModel() {
             idx,
             TestStep(strRes(R.string.network_test_hs_step, pathDesc), strRes(R.string.network_test_sampling), StepStatus.RUNNING),
         )
-        // fake-ip：不走直连覆写（Cronet / 无 SNI / HttpDns 对代理无意义），标准 TLS + 系统 DNS。
+        // fake-ip：不走直连覆写（Cronet / HttpDns 对代理无意义），标准 TLS + 系统 DNS。
         // bypassDns：本机 DNS 不可信，但直连下域名由 Cronet host_resolver_rules 钉 IP——
         // 不把（被污染的）解析结果钉进 OkHttp，交给 Cronet 自己的规则解析。
         val client = try {
@@ -1057,7 +1044,6 @@ class NetworkTestViewModel : ViewModel() {
             updateStep(idx, stepIdx, strRes(R.string.network_test_hs_build_failed, "${e.javaClass.simpleName}: ${e.message}"), StepStatus.FAIL)
             return HandshakeResult(false, 0, 0)
         }
-        // SNI 由 socket 工厂控制，与 URL 无关；统一用域名即可（无 SNI 路径仍会被 RubySSLSocketFactory 抹掉）。
         val request = Request.Builder().url("https://${cfg.host}/").head().build()
 
         val samples = mutableListOf<Long>()
@@ -1534,8 +1520,7 @@ class NetworkTestViewModel : ViewModel() {
 
     /**
      * 图片下载专用客户端，镜像 Shaft.onCreate 的图片 OkHttpClient：
-     * 全局强制 HTTP/1.1；「PIXIV 官方 + (直连 或 安全 DNS)」装 HttpDns 覆写，
-     * 其中直连还额外装无 SNI / 信任所有证书，
+     * 全局强制 HTTP/1.1；官方图片直连使用 HttpDns，
      * 其它模式（pixiv.cat 等反代、自定义反代）退回系统 DNS + 标准 TLS。
      */
     private fun buildImageDownloadClient(): OkHttpClient {
@@ -1545,15 +1530,7 @@ class NetworkTestViewModel : ViewModel() {
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(8, TimeUnit.SECONDS)
             .protocols(listOf(Protocol.HTTP_1_1))
-        if ((directConnect || dohEnabled) && !ImageHostManager.requiresStandardClient()) {
-            if (directConnect) {
-                try {
-                    builder.sslSocketFactory(RubySSLSocketFactory(), TrustAllCertManager())
-                    builder.hostnameVerifier { _, _ -> true }
-                } catch (e: Exception) {
-                    Timber.e(e, "image download no-SNI SSL init error")
-                }
-            }
+        if (directConnect && !ImageHostManager.requiresStandardClient()) {
             builder.dns(HttpDns.getInstance())
         }
         return builder.build().also { activeClients.add(it) }

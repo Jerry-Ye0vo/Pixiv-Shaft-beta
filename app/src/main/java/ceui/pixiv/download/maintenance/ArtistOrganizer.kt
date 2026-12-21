@@ -29,7 +29,8 @@ import org.json.JSONObject
 internal class ArtistOrganizer(private val app: Context, private val tree: Uri) {
     data class Record(val path: String, val indexedPid: Long, val pid: Long, val name: String)
     data class Move(val file: ScannedFile, val record: Record?, val folder: String, val proof: ArtistResolver.Proof)
-    class Group(val shape: String, val rule: Int?) {
+    data class Calibration(val shape: String, val column: Int?, val confirmedUid: Long? = null)
+    class Group(val shape: String, val rule: Int?, val confirmedUid: Long?) {
         var count = 0
         var matched = 0
         val examples = mutableListOf<String>()
@@ -48,17 +49,20 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
     private val rootId = Docs.getTreeDocumentId(tree)
     private val root = doc(rootId)
     private val rulePrefix = "rule/$tree/"
+    private val uidPrefix = "confirmed/$tree/"
     private val journal = "pending/$tree"
     private fun doc(id: String): Uri = Docs.buildDocumentUriUsingTree(tree, id)
     private fun child(id: String, name: String) = id + (if (id.endsWith(':')) "" else "/") + name
 
-    suspend fun plan(progress: (Int) -> Unit, change: Pair<String, Int?>? = null) = withContext(Dispatchers.IO) {
+    suspend fun plan(progress: (Int) -> Unit, change: Calibration? = null) = withContext(Dispatchers.IO) {
         require(tree.authority == "com.android.externalstorage.documents")
         lock.withLock {
             recover()
-            change?.let { (shape, rule) ->
+            change?.let { (shape, rule, confirmedUid) ->
                 val editor = prefs.edit()
                 if (rule == null) editor.remove(rulePrefix + shape) else editor.putInt(rulePrefix + shape, rule)
+                if (confirmedUid == null) editor.remove(uidPrefix + shape)
+                else editor.putLong(uidPrefix + shape, confirmedUid)
                 check(editor.commit())
             }
             val files = ArrayList<ScannedFile>()
@@ -75,29 +79,39 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
             val groups = HashMap<String, Group>()
             val rules = prefs.all
             val folders = HashMap<Long, String>()
+            val existing = HashMap<Long, String>()
+            for (file in files) {
+                val segment = Docs.getDocumentId(file.docUri).removePrefix(child(rootId, "")).substringBefore('/')
+                val artist = artistFolder.matchEntire(segment)?.groupValues?.get(1)?.toLongOrNull() ?: continue
+                existing[artist] = if ((existing[artist] ?: segment) == segment) segment else ""
+            }
             for ((i, file) in files.withIndex()) {
                 if (i % 128 == 0) currentCoroutineContext().ensureActive()
                 val id = Docs.getDocumentId(file.docUri)
                 val name = file.displayName
                 if (!id.endsWith("/$name") && id != child(rootId, name)) continue
-                val parent = id.removeSuffix(name).trimEnd('/').substringAfterLast('/').substringAfter(':')
-                if (artistFolder.matches(parent)) {
+                val parents = id.removeSuffix(name).substringAfter(':').split('/')
+                if (parents.any { artistFolder.matches(it) }) {
                     plan.already++
                     continue
                 }
                 val record = records[id]
                 val fields = ArtistResolver.fields(name)
                 val group = groups.getOrPut(fields.shape) {
-                    Group(fields.shape, rules[rulePrefix + fields.shape] as? Int)
+                    Group(fields.shape, rules[rulePrefix + fields.shape] as? Int, rules[uidPrefix + fields.shape] as? Long)
                 }
                 group.count++
                 if (group.examples.size < 3) group.examples.add(name)
-                val decision = names.decide(name, record?.let { if (it.name == name) it.pid else -1L }, group.rule, fields)
+                val decision = names.decide(name, record?.let { if (it.name == name) it.pid else -1L }, group.rule, fields, group.confirmedUid)
                 if (decision.proof == ArtistResolver.Proof.CONFLICT) plan.conflicts++
                 val uid = decision.uid ?: continue
-                val folder = folders.getOrPut(uid) {
+                if (existing[uid] == "") {
+                    plan.conflicts++
+                    continue
+                }
+                val folder = existing[uid] ?: folders.getOrPut(uid) {
                     val label = names.artist(uid).ifBlank { "UID" }
-                    FsSanitizer.cleanSegment(label.take(42)) + " ($uid)"
+                    FsSanitizer.cleanSegment(label.take(42).dropLastWhile { it.isHighSurrogate() }) + " ($uid)"
                 }
                 group.matched++
                 plan.moves.add(Move(file, record, folder, decision.proof))
@@ -260,6 +274,6 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
 
     companion object {
         private val lock = Mutex()
-        private val artistFolder = Regex(""".+ \([0-9]+\)""")
+        private val artistFolder = Regex(""".+ \(([0-9]+)\)""")
     }
 }

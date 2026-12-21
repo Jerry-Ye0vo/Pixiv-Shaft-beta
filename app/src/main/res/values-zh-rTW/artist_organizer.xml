@@ -1,0 +1,32 @@
+<resources>
+    <string name="artist_sort">依繪師整理已有圖片</string>
+    <string name="artist_info">選擇本機或 SD 卡上的下載資料夾。掃描包含子資料夾，只用本機下載紀錄和目前帳號的收藏鏡像。確認後移動到所選資料夾下的「繪師名 (UID)」，保留原檔名，不變更新下載的設定。</string>
+    <string name="artist_pick">選擇資料夾並預覽</string>
+    <string name="artist_local">請用系統檔案選擇器選擇本機儲存空間或 SD 卡上的下載資料夾。雲端硬碟暫不支援安全移動。</string>
+    <string name="artist_progress">已掃描 %1$d 張，正在核對本機紀錄…</string>
+    <string name="artist_moving">已移動 %1$d 張，預計 %2$d 張</string>
+    <string name="artist_summary">掃描 %1$d 張，預計移動 %2$d 張\n已在繪師資料夾 %3$d 張，證據衝突 %4$d 張。其餘無法確認的圖片保持原樣。</string>
+    <string name="artist_limit">掃描已達數量上限，請改選較小的子資料夾。</string>
+    <string name="artist_note">同名、已變更和不支援移動的檔案會跳過。取消只停止後續操作。</string>
+    <string name="artist_move">確認移動</string>
+    <string name="artist_done">已移動 %1$d 張，執行時跳過 %2$d 張。</string>
+    <string name="artist_failed">整理已停止。請檢查資料夾寫入權限和檔案狀態，重新選擇同一資料夾以核對未完成的移動。</string>
+    <string name="artist_rules">校準命名格式</string>
+    <string name="artist_rule_summary">%1$s\n共 %2$d 張，已比對 %3$d 張 · %4$s</string>
+    <string name="artist_guide">請選擇範例中代表作品 ID 或繪師 UID 的數字。規則只保存在此資料夾，對同格式檔案重新預覽。沒有本機紀錄時，可單獨確認範例中的繪師 UID。</string>
+    <string name="artist_pid">第 %1$d 個數字是作品 ID（%2$d）</string>
+    <string name="artist_uid">第 %1$d 個數字是繪師 UID（%2$d）</string>
+    <string name="artist_auto">自動辨識</string>
+    <string name="artist_skip">跳過此格式</string>
+    <string name="artist_rule">已校準</string>
+    <string name="artist_prev">上一頁</string>
+    <string name="artist_next">下一頁</string>
+    <string name="artist_return">返回預覽</string>
+    <string name="artist_entry">%1$s\n→ %2$s　·　%3$s</string>
+    <string name="artist_record">下載紀錄</string>
+    <string name="artist_pair">作品和繪師 ID 一致</string>
+    <string name="artist_learned">同格式樣本</string>
+    <string name="artist_uid_info">預設只比對本機已知繪師。若已確定範例中的 %1$d 是繪師 UID，可另外允許同格式、同位置的這個值。沒有暱稱時會使用 UID 建資料夾，衝突檔案仍會跳過。</string>
+    <string name="artist_uid_known">只比對本機已知繪師</string>
+    <string name="artist_uid_confirm">同時確認 UID %1$d</string>
+</resources>
