@@ -108,7 +108,7 @@ else
     rmdir "$revision_lock"
     trap - EXIT
 fi
-printf 'Beta version: 4.9.9-beta.%s (%s)\n' "$beta_revision" "$version_source"
+printf 'Beta version: 4.10.0-beta.%s (%s)\n' "$beta_revision" "$version_source"
 
 gradle_args=(--parallel --build-cache --console=plain "-PSHAFT_TEST_ABI=$abi"
     -PSHAFT_BETA_TEST=true -PSHAFT_REQUIRE_BETA_SIGNING=true "-PSHAFT_BETA_REVISION=$beta_revision")
@@ -131,7 +131,7 @@ if ((${#apks[@]} != 1)); then
 fi
 revision="$(git -C "$repo_root" rev-parse --short HEAD 2>/dev/null || printf local)"
 mkdir -p "$output_dir"
-artifact="$output_dir/pixiv-shaft-4.9.9-beta.$beta_revision-$revision-$abi-debug.apk"
+artifact="$output_dir/pixiv-shaft-4.10.0-beta.$beta_revision-$revision-$abi-debug.apk"
 cp "${apks[0]}" "$artifact"
 (
     cd "$output_dir"

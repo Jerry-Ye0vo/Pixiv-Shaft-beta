@@ -53,8 +53,8 @@ fi
         self.run_build()
         self.assertEqual([2, 3], self.revisions())
         names = [p.name for p in (self.root / "dist/test-apk").glob("*.apk")]
-        self.assertTrue(any("4.9.9-beta.2-" in name for name in names))
-        self.assertTrue(any("4.9.9-beta.3-" in name for name in names))
+        self.assertTrue(any("4.10.0-beta.2-" in name for name in names))
+        self.assertTrue(any("4.10.0-beta.3-" in name for name in names))
 
     def test_ci_rerun_keeps_its_iteration(self):
         self.env["GITHUB_RUN_NUMBER"] = "18"

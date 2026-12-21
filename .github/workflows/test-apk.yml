@@ -111,9 +111,9 @@ jobs:
           version_code="$(apkanalyzer manifest version-code "${apk[0]}")"
           echo "APK version name: $version_name"
           echo "APK version code: $version_code"
-          expected_version_code="$((43600 + BETA_REVISION))"
-          if [ "$version_name" != "4.9.9-beta.$BETA_REVISION" ]; then
-            echo "::error::APK version name mismatch: expected 4.9.9-beta.$BETA_REVISION; got $version_name"
+          expected_version_code="$((43700 + BETA_REVISION))"
+          if [ "$version_name" != "4.10.0-beta.$BETA_REVISION" ]; then
+            echo "::error::APK version name mismatch: expected 4.10.0-beta.$BETA_REVISION; got $version_name"
             exit 1
           fi
           if [ "$version_code" != "$expected_version_code" ]; then

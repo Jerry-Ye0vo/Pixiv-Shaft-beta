@@ -96,8 +96,8 @@ android {
         applicationId "ceui.pixiv"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 43600 + shaftBetaRevision
-        versionName "4.9.9-beta.${shaftBetaRevision}"
+        versionCode 43700 + shaftBetaRevision
+        versionName "4.10.0-beta.${shaftBetaRevision}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // Production remains arm64-only. CI can request x86_64 so instrumented tests run on

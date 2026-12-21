@@ -1,7 +1,7 @@
-name: Local profile and offline tagging regression
+name: Beta 1 targeted regression
 on:
   push:
-    branches: [feat/local-profile-statistics]
+    branches: [release/4.10.0-beta.1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +29,13 @@ jobs:
             --tests 'ceui.pixiv.ui.profile.*' \
             --tests ceui.pixiv.download.model.ModelInstallerTest \
             --tests ceui.pixiv.download.model.ModelSharedQueueTest \
-            --tests ceui.pixiv.ui.account.AccountDataPurgeTest
+            --tests ceui.pixiv.ui.account.AccountDataPurgeTest \
+            --tests ceui.pixiv.download.maintenance.ArtistResolverTest \
+            --tests ceui.lisa.http.DohCacheTest \
+            --tests ceui.pixiv.download.StageStoreTest \
+            --tests ceui.pixiv.imageloader.ResumableOkHttpFetcherTest \
+            --tests ceui.pixiv.ui.bulk.QueueDownloadManagerEventsTest \
+            --tests ceui.lisa.download.IllustDownloadSafCheckTest
       - name: Summarize regression results
         if: always()
         run: |

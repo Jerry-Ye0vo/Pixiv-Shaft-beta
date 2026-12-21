@@ -2,7 +2,7 @@ name: Publish Beta
 
 on:
   push:
-    branches: [feat/local-profile-statistics]
+    branches: [release/4.10.0-beta.1]
   workflow_dispatch:
 
 permissions:
@@ -15,11 +15,12 @@ concurrency:
 
 jobs:
   apk:
+    if: github.repository == 'Jerry-Ye0vo/Pixiv-Shaft-beta' && github.ref == 'refs/heads/release/4.10.0-beta.1'
     name: Signed Beta and publication
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      BETA_REVISION: '17'
+      BETA_REVISION: '1'
       BETA_REGRESSION_WORKFLOW: '.github/workflows/profile-regression.yml'
       BETA_REGRESSION_ARTIFACT: 'profile-regression'
     steps:
@@ -79,6 +80,7 @@ jobs:
           BETA_REVISION: ${{ env.BETA_REVISION }}
         run: |
           apk=(dist/test-apk/*.apk)
+          (cd dist/test-apk && sha256sum -c -- *.apk.sha256)
           package_id="$(apkanalyzer manifest application-id "${apk[0]}")"
           echo "APK application ID: $package_id"
           if [ "$package_id" != 'ceui.pixiv.pshaft.beta' ]; then
@@ -89,9 +91,9 @@ jobs:
           version_code="$(apkanalyzer manifest version-code "${apk[0]}")"
           echo "APK version name: $version_name"
           echo "APK version code: $version_code"
-          expected_version_code="$((43600 + BETA_REVISION))"
-          if [ "$version_name" != "4.9.9-beta.$BETA_REVISION" ]; then
-            echo "::error::APK version name mismatch: expected 4.9.9-beta.$BETA_REVISION; got $version_name"
+          expected_version_code="$((43700 + BETA_REVISION))"
+          if [ "$version_name" != "4.10.0-beta.$BETA_REVISION" ]; then
+            echo "::error::APK version name mismatch: expected 4.10.0-beta.$BETA_REVISION; got $version_name"
             exit 1
           fi
           if [ "$version_code" != "$expected_version_code" ]; then
