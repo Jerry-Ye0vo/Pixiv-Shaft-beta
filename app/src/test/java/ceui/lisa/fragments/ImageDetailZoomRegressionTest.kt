@@ -9,12 +9,14 @@ import android.widget.FrameLayout
 import androidx.fragment.app.FragmentActivity
 import ceui.lisa.R
 import ceui.lisa.activities.Shaft
+import ceui.lisa.helper.isAtInitialScale
 import ceui.lisa.utils.Settings
 import ceui.lisa.view.DragDismissLayout
 import com.blankj.utilcode.util.Utils
 import com.github.panpf.sketch.disposeLoad
 import com.github.panpf.zoomimage.SketchZoomImageView
 import com.github.panpf.zoomimage.util.OffsetCompat
+import com.github.panpf.zoomimage.zoom.ReadMode
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -107,7 +109,7 @@ class ImageDetailZoomRegressionTest {
     @Test
     fun `tall still images retain read mode and same-aspect replacements retain user zoom`() {
         attach(Settings.DOUBLE_TAP_ZOOM_MODE_DEFAULT, imageWidth = 400, imageHeight = 4000)
-        assertNotNull(image.zoomable.readModeState.value)
+        assertEquals(ReadMode.SIZE_TYPE_VERTICAL, image.zoomable.readModeState.value?.sizeType)
         assertTrue(image.zoomable.transformState.value.scaleX > image.zoomable.minScaleState.value)
         runBlocking { image.zoomable.scale(image.zoomable.transformState.value.scaleX * 1.5f, animated = false) }
         val before = image.zoomable.userTransformState.value
@@ -117,6 +119,46 @@ class ImageDetailZoomRegressionTest {
         assertEquals(before.scaleX, after.scaleX, 0.01f)
         assertEquals(before.offset.x, after.offset.x, 0.01f)
         assertEquals(before.offset.y, after.offset.y, 0.01f)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp")
+    fun `wide horizontal still images open fit-centered instead of read mode`() {
+        // 20:9 竖屏（Pixel 8 同比例）打开 21:9 宽屏插画，旧的 ReadMode.Default 会按屏高放大约 5.2× 并贴左边缘。
+        attach(
+            mode = Settings.DOUBLE_TAP_ZOOM_MODE_DEFAULT,
+            imageWidth = 2333,
+            imageHeight = 1000,
+            containerWidth = 360,
+            containerHeight = 800,
+        )
+        val containerSize = image.zoomable.containerSizeState.value
+        val contentSize = image.zoomable.contentSizeState.value
+        assertTrue(
+            "fixture must trigger ReadMode.Default on 20:9 portrait (container=$containerSize, content=$contentSize)",
+            ReadMode.Default.accept(contentSize = contentSize, containerSize = containerSize),
+        )
+        assertEquals(ReadMode.SIZE_TYPE_VERTICAL, image.zoomable.readModeState.value?.sizeType)
+        assertFalse(
+            image.zoomable.readModeState.value!!.accept(
+                contentSize = contentSize,
+                containerSize = containerSize,
+            ),
+        )
+        val minScale = image.zoomable.minScaleState.value
+        assertEquals(minScale, image.zoomable.transformState.value.scaleX, 0.001f)
+        assertEquals(1f, image.zoomable.userTransformState.value.scaleX, 0.001f)
+        assertEquals(OffsetCompat.Zero, image.zoomable.userTransformState.value.offset)
+        val displayRect = image.zoomable.contentDisplayRectFState.value
+        assertEquals(0f, displayRect.left, 1f)
+        assertEquals(containerSize.width.toFloat(), displayRect.right, 1f)
+        assertTrue(
+            "expected vertically centered, got $displayRect in $containerSize",
+            displayRect.top > 0f && displayRect.bottom < containerSize.height.toFloat(),
+        )
+        assertEquals(displayRect.top, containerSize.height.toFloat() - displayRect.bottom, 1f)
+        assertTrue(image.isAtInitialScale())
+        assertTrue(fragment.canSwipeToDismiss(DragDismissLayout.Direction.DOWN))
     }
 
     @Test
@@ -141,6 +183,22 @@ class ImageDetailZoomRegressionTest {
         }
     }
 
+    @Test
+    fun subsamplingResumesWhenViewerPageIsReattached() {
+        attach(Settings.DOUBLE_TAP_ZOOM_MODE_DEFAULT)
+        val fragmentManager = host.get().supportFragmentManager
+        assertFalse(image.subsampling.stoppedState.value)
+
+        fragmentManager.beginTransaction().detach(fragment).commitNow()
+        assertTrue(image.subsampling.stoppedState.value)
+
+        fragmentManager.beginTransaction().attach(fragment).commitNow()
+        idle()
+
+        assertSame(image, fragment.requireView().findViewById(R.id.image))
+        assertFalse(image.subsampling.stoppedState.value)
+    }
+
     private fun multiEvent(start: Long, delay: Long, action: Int, firstX: Float, secondX: Float) {
         val properties = Array(2) { index -> MotionEvent.PointerProperties().apply {
             id = index
@@ -160,7 +218,13 @@ class ImageDetailZoomRegressionTest {
         idle()
     }
 
-    private fun attach(mode: Int, imageWidth: Int = 800, imageHeight: Int = 400) {
+    private fun attach(
+        mode: Int,
+        imageWidth: Int = 800,
+        imageHeight: Int = 400,
+        containerWidth: Int = 400,
+        containerHeight: Int = 600,
+    ) {
         Shaft.sSettings.doubleTapZoomMode = mode
         val container = FrameLayout(host.get()).apply { id = View.generateViewId() }
         host.get().setContentView(container)
@@ -169,11 +233,13 @@ class ImageDetailZoomRegressionTest {
         image = fragment.requireView().findViewById(R.id.image)
         image.disposeLoad()
         assertEquals(View.VISIBLE, image.visibility)
-        image.layoutParams = android.widget.RelativeLayout.LayoutParams(400, 600)
+        image.layoutParams = android.widget.RelativeLayout.LayoutParams(containerWidth, containerHeight)
         image.setImageBitmap(bitmap(imageWidth, imageHeight))
-        image.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY))
-        image.layout(0, 0, 400, 600)
+        image.measure(
+            View.MeasureSpec.makeMeasureSpec(containerWidth, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(containerHeight, View.MeasureSpec.EXACTLY),
+        )
+        image.layout(0, 0, containerWidth, containerHeight)
         idle()
     }
 

@@ -49,6 +49,8 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import timber.log.Timber
 import ceui.pixiv.ui.bulk.QueueDownloadManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -277,8 +279,6 @@ class ActiveListV3Fragment : Fragment() {
                         }
                         statusHeader?.text = if (parts.isEmpty()) "—" else parts.joinToString(" · ")
 
-                        adapter.submit(snapshot, ugoiras, frame.stalledSeconds)
-                        contentAdapter.submitList(otherTasks)
                         val anyWork = snapshot.isNotEmpty() || ugoiras.isNotEmpty() || otherTasks.isNotEmpty()
                         empty.visibility = if (anyWork) View.GONE else View.VISIBLE
                         // 没有任何活跃任务时把"清空"按钮置灰,避免用户在空列表上反复点。
@@ -286,6 +286,9 @@ class ActiveListV3Fragment : Fragment() {
                         // 跨 fragment 同步 menu enable 不值得专开通道,允许空态点击 (no-op)。
                         btnClear.isEnabled = anyWork
                         btnClear.alpha = if (anyWork) 1f else 0.4f
+                        // Wait for both adapters before collecting the next conflated frame.
+                        adapter.submitAndAwait(snapshot, ugoiras, frame.stalledSeconds)
+                        contentAdapter.submitListAndAwait(otherTasks)
                     }
             }
         }
@@ -570,10 +573,7 @@ internal fun formatActiveStallText(
  *   - [UgoiraEntry]：来自 [QueueDownloadManager.ugoiraInFlightFlow] 的 ugoira 全
  *     链路任务（无字节级 % 进度，按 phase 显示当前在哪一步）
  */
-private sealed class ActiveSnapshot {
-    /** DiffUtil 用的稳定标识。illust 用 uuid；ugoira 用 row.id 拼前缀避免命名空间撞 */
-    abstract val key: String
-
+internal sealed class ActiveSnapshot {
     data class IllustEntry(
         /** 持有原 DownloadItem 引用，让 click handler 能拿到 uuid 给 Manager 调命令 */
         val item: DownloadItem,
@@ -587,8 +587,6 @@ private sealed class ActiveSnapshot {
         /** 已连续无字节进展的秒数；0 = 正常。>0 时 sizeText 换成「已断流N/10s」。 */
         val stalledSeconds: Int,
     ) : ActiveSnapshot() {
-        override val key: String get() = "i:" + item.uuid
-
         companion object {
             fun of(d: DownloadItem, stalledSeconds: Int) = IllustEntry(
                 item = d,
@@ -612,8 +610,6 @@ private sealed class ActiveSnapshot {
         val showUrl: String?,
         val phase: UgoiraPhase,
     ) : ActiveSnapshot() {
-        override val key: String get() = "u:" + rowId
-
         companion object {
             fun of(u: UgoiraInFlight) = UgoiraEntry(
                 rowId = u.rowId,
@@ -635,11 +631,38 @@ private sealed class ActiveSnapshot {
  *  - 标识相同 + 内容完全一致 → 不 bind
  *  - 仅进度/状态变化 → 走 payload，仅刷新进度条/百分比/大小/徽章
  *  - 缩略图 URL 没变就根本不调 Glide.load
+ *
+ * 直接按具体子类字段判等，不在高频 Myers Diff 循环里拼接 `"i:" + uuid` 临时字符串。
  */
-private object ActiveDiff : DiffUtil.ItemCallback<ActiveSnapshot>() {
-    override fun areItemsTheSame(a: ActiveSnapshot, b: ActiveSnapshot): Boolean = a.key == b.key
+internal object ActiveDiff : DiffUtil.ItemCallback<ActiveSnapshot>() {
+    override fun areItemsTheSame(a: ActiveSnapshot, b: ActiveSnapshot): Boolean =
+        when {
+            a is ActiveSnapshot.IllustEntry && b is ActiveSnapshot.IllustEntry ->
+                a.item.uuid == b.item.uuid
+            a is ActiveSnapshot.UgoiraEntry && b is ActiveSnapshot.UgoiraEntry ->
+                a.rowId == b.rowId
+            else -> false
+        }
     override fun areContentsTheSame(a: ActiveSnapshot, b: ActiveSnapshot): Boolean = a == b
     override fun getChangePayload(oldItem: ActiveSnapshot, newItem: ActiveSnapshot): Any = PROGRESS_PAYLOAD
+}
+
+/**
+ * 提交列表并挂起到本轮 [androidx.recyclerview.widget.AsyncListDiffer] diff 完成并 latch。
+ *
+ * [ListAdapter.submitList] 默认 fire-and-forget：高频进度更新下每次调用都会把新的全量列表快照
+ * 塞进共享 2 线程无界队列并递增 generation，前序 diff 来不及 latch 就被淘汰，导致 `mList` 停滞、
+ * 编辑距离膨胀、快照堆积直至 OOM。挂起等 commitCallback 后上游 [conflate] 才能真正施加背压：
+ * 任意时刻最多 1 轮 diff 在飞，期间到达的新帧自动合并。
+ */
+internal suspend fun <T> ListAdapter<T, *>.submitListAndAwait(list: List<T>) {
+    suspendCancellableCoroutine { cont ->
+        submitList(list) {
+            if (cont.isActive) {
+                cont.resume(Unit)
+            }
+        }
+    }
 }
 
 private const val PROGRESS_PAYLOAD = "progress"
@@ -661,7 +684,7 @@ private class ActiveAdapterV3 : ListAdapter<ActiveSnapshot, ActiveAdapterV3.VH>(
     var readTimeoutSeconds: Int = 10
 
     /** ugoira 排在 illust 前面 —— 用户最近触发的批量下载里 ugoira 通常是稀缺关注点。 */
-    fun submit(
+    suspend fun submitAndAwait(
         illusts: List<DownloadItem>,
         ugoiras: List<UgoiraInFlight>,
         stalledSeconds: Map<String, Int>,
@@ -669,7 +692,7 @@ private class ActiveAdapterV3 : ListAdapter<ActiveSnapshot, ActiveAdapterV3.VH>(
         val combined = ArrayList<ActiveSnapshot>(illusts.size + ugoiras.size)
         ugoiras.mapTo(combined) { ActiveSnapshot.UgoiraEntry.of(it) }
         illusts.mapTo(combined) { ActiveSnapshot.IllustEntry.of(it, stalledSeconds[it.uuid] ?: 0) }
-        submitList(combined)
+        submitListAndAwait(combined)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {

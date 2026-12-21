@@ -230,9 +230,21 @@ class DownloadsFacadeTest {
         }
     }
 
-    @Test fun `corrupt config guard returns fallback without overwriting`() {
-        // Placeholder assertion: store semantics tested via LoadResult shape alone
-        // since MMKV requires Android. The intent is documented in the kdoc.
+    @Test fun `plan, resolvePath and existsAt each read the config provider once`() {
+        var configCalls = 0
+        val config = configWith()
+        val facade = Downloads({ configCalls++; config }, { FakeBackend() })
+
+        assertEquals(listOf("d", "a 1.png"), facade.resolvePath(item).segments)
+        assertEquals(1, configCalls)
+
+        configCalls = 0
+        facade.plan(item)
+        assertEquals(1, configCalls)
+
+        configCalls = 0
+        facade.existsAt(item)
+        assertEquals(1, configCalls)
     }
     @Test fun `queued destination rendering does not probe backend or storage`() {
         val facade = Downloads(configWith(template = "Frozen/{author}/{id}.{ext}")) { error("no backend lookup before claim") }

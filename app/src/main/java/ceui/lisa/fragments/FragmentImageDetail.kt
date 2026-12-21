@@ -352,8 +352,10 @@ class FragmentImageDetail : BaseFragment<FragmentImageDetailBinding?>() {
                 setupLibraryLongPressReset()
             }
         }
-        // 长图阅读模式：自动填满宽度、从顶部开始，无需手动双击放大再滑动
-        gestureImage.zoomable.setReadMode(if (ugoiraPlayer == null) ReadMode.Default else null)
+        // 仅对竖向长图启用阅读模式（自动填满宽度、从顶部开始，无需手动双击放大再滑动）。
+        // 不用 ReadMode.Default：它同时包含 SIZE_TYPE_HORIZONTAL，在 20:9 竖屏上会把 21:9 等宽屏横图
+        // 误判为横向长卷，打开即按屏高放大并贴紧最左侧。
+        gestureImage.zoomable.setReadMode(if (ugoiraPlayer == null) VERTICAL_READ_MODE else null)
 
         // large 占位切 original 时，保留用户已经做的缩放/平移，避免原图到位后被弹回 fit
         gestureImage.zoomable.setKeepTransformWhenSameAspectRatioContentSizeChanged(true)
@@ -505,6 +507,8 @@ class FragmentImageDetail : BaseFragment<FragmentImageDetailBinding?>() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // 翻远再翻回会复用 ZoomImageView，但分块解码需要跟随新建的视图生命周期。
+        gestureImage.subsampling.setLifecycle(viewLifecycleOwner.lifecycle)
         // 换底图（large 占位 → 原图 / 译图）会改变 contentSize，增量模式记的绝对倍率随之失真，
         // 见 [lastZoomContentSize]。默认/三级都走库自带双击，没有这类记忆，不必挂这个观察。
         if (Shaft.sSettings.getDoubleTapZoomMode() == Settings.DOUBLE_TAP_ZOOM_MODE_INCREMENTAL) {
@@ -892,6 +896,9 @@ class FragmentImageDetail : BaseFragment<FragmentImageDetailBinding?>() {
 
         // 长按退档的相对容差：当前倍率落在某一档 2% 以内就算「停在这一档」，不能再落回自己。
         private const val LONG_PRESS_LEVEL_EPSILON = 0.02f
+
+        // 仅对竖向长图/条漫启用阅读模式，避免宽屏横图或全景插画被误按屏高放大并贴到屏幕最左侧。
+        private val VERTICAL_READ_MODE = ReadMode(sizeType = ReadMode.SIZE_TYPE_VERTICAL)
 
         // Illust 由 ImageDetailActivity 持有，Fragment 运行时读取，避免放进 Bundle
         @JvmStatic
