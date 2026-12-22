@@ -1,6 +1,6 @@
 <resources>
     <string name="artist_sort">Organize images by artist</string>
-    <string name="artist_info">Select a device or SD card folder, including subfolders. Only local downloads and the current account’s mirrored bookmarks are used. After confirmation, images move to Artist (UID) folders under the selected folder. Names and download settings stay unchanged.</string>
+    <string name="artist_info">Select a device or SD card folder, including subfolders. Only local downloads and the current account’s mirrored bookmarks are used. After confirmation, images move to artist folders (default Artist (UID)) under the selected folder. Names and download settings stay unchanged.</string>
     <string name="artist_pick">Choose folder and preview</string>
     <string name="artist_local">Choose device storage or an SD card. Cloud storage is unsupported.</string>
     <string name="artist_progress">Scanned %1$d images. Checking local records…</string>
@@ -29,4 +29,9 @@
     <string name="artist_uid_info">By default only known artists match. If %1$d is an artist UID, you can also allow this exact value in this field and format. Unknown names use the UID. Conflicts are skipped.</string>
     <string name="artist_uid_known">Known artists only</string>
     <string name="artist_uid_confirm">Also confirm UID %1$d</string>
+    <string name="artist_format">Artist folder format</string>
+    <string name="artist_format_help">Include {author_id}. Use {author} for the name and / for subfolders, e.g. Artists/{author_id}_{author}. Saved for this folder only. Organized files stay in place.</string>
+    <string name="artist_format_error">Use a relative path with {author_id} and up to 10 levels. Check placeholders, characters and length.</string>
+    <string name="artist_format_reset">Restore default format</string>
+    <string name="artist_format_apply">Apply and preview again</string>
 </resources>

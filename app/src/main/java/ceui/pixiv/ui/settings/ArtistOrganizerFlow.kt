@@ -3,6 +3,9 @@ package ceui.pixiv.ui.settings
 import android.content.Context
 import android.content.Intent
 import android.view.View
+import android.widget.EditText
+import androidx.core.widget.doAfterTextChanged
+import ceui.pixiv.download.maintenance.ArtistFolders
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -112,9 +115,45 @@ internal class ArtistOrganizerFlow(private val host: Fragment) {
         if ((page + 1) * PAGE < size) row(text(R.string.artist_next)) { go(page + 1) }
     }
 
+    private fun editFormat(org: ArtistOrganizer, plan: ArtistOrganizer.Plan) {
+        panel(R.string.artist_format, {
+            row(text(R.string.artist_format_help))
+            val input = EditText(context).apply {
+                setSingleLine()
+                hint = ArtistFolders.DEFAULT
+                setText(org.format)
+            }
+            addView(input)
+            val sample = TextView(context)
+            addView(sample)
+            fun refresh(): Boolean {
+                val pattern = input.text.toString()
+                val valid = ArtistFolders.render(pattern, Long.MAX_VALUE, "Artist") != null
+                sample.text = if (valid) ArtistFolders.render(pattern, 12345, "Artist") + "/123_p0.jpg"
+                    else text(R.string.artist_format_error)
+                return valid
+            }
+            input.doAfterTextChanged { refresh() }
+            refresh()
+            row(text(R.string.artist_format_reset)) { input.setText(ArtistFolders.DEFAULT) }
+            row(text(R.string.artist_format_apply)) {
+                if (refresh()) {
+                    val pattern = input.text.toString()
+                    val app = context.applicationContext
+                    work { status ->
+                        val next = org.plan({ n -> status(app.getString(R.string.artist_progress, n)) },
+                            newFormat = pattern)
+                        preview(org, next)
+                    }
+                } else input.error = text(R.string.artist_format_error)
+            }
+        }, cancel = { preview(org, plan) })
+    }
+
     private fun preview(org: ArtistOrganizer, plan: ArtistOrganizer.Plan, page: Int = 0) {
         if (plan.total >= DownloadTreeScanner.MAX_FILES) return message(text(R.string.artist_limit))
         panel(R.string.artist_sort, {
+            row(text(R.string.artist_format) + "\n" + org.format) { editFormat(org, plan) }
             row(text(R.string.artist_summary, plan.total, plan.moves.size, plan.already, plan.conflicts))
             if (plan.groups.isNotEmpty()) row(text(R.string.artist_rules)) { groups(org, plan) }
             row(text(R.string.artist_note))

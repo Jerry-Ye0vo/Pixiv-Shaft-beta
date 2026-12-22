@@ -1,6 +1,6 @@
 <resources>
     <string name="artist_sort">按画师整理已有图片</string>
-    <string name="artist_info">选择本机或 SD 卡上的下载目录。扫描包含子目录，只用本机下载记录和当前账号的收藏镜像。确认后移动到所选目录下的「画师名 (UID)」，保留原文件名，不改变新下载的设置。</string>
+    <string name="artist_info">选择本机或 SD 卡上的下载目录。扫描包含子目录，只用本机下载记录和当前账号的收藏镜像。确认后移动到所选目录下的画师文件夹（默认「画师名 (UID)」），保留原文件名，不改变新下载的设置。</string>
     <string name="artist_pick">选择目录并预览</string>
     <string name="artist_local">请用系统文件选择器选择本机存储或 SD 卡上的下载目录。云盘暂不支持安全移动。</string>
     <string name="artist_progress">已扫描 %1$d 张，正在核对本地记录…</string>
@@ -29,4 +29,9 @@
     <string name="artist_uid_info">默认只匹配本地已知画师。若已确定样例中的 %1$d 是画师 UID，可另外允许同格式、同位置的这个值。没有昵称时会使用 UID 建目录，冲突文件仍会跳过。</string>
     <string name="artist_uid_known">只匹配本地已知画师</string>
     <string name="artist_uid_confirm">同时确认 UID %1$d</string>
+    <string name="artist_format">画师文件夹格式</string>
+    <string name="artist_format_help">必须包含 {author_id}，可用 {author} 表示昵称，用 / 分层。例如 作者/{author_id}_{author}。仅保存到所选目录，已整理的图片保持原位。</string>
+    <string name="artist_format_error">请输入安全的相对目录，包含 {author_id}，最多 10 层。请检查占位符、非法字符和长度。</string>
+    <string name="artist_format_reset">恢复默认格式</string>
+    <string name="artist_format_apply">应用并重新预览</string>
 </resources>

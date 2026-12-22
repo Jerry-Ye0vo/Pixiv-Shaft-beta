@@ -14,7 +14,6 @@ import ceui.pixiv.download.importer.NameParser
 import ceui.pixiv.download.importer.ScannedFile
 import ceui.pixiv.download.queue.ContentPhases
 import ceui.pixiv.download.queue.ContentQueueStore.Pool
-import ceui.pixiv.download.sanitize.FsSanitizer
 import ceui.pixiv.session.SessionManager
 import ceui.pixiv.ui.profile.ProfileMetadataReader
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +27,7 @@ import org.json.JSONObject
 /** Only local ExternalStorageProvider has the path-based IDs needed for crash reconciliation. */
 internal class ArtistOrganizer(private val app: Context, private val tree: Uri) {
     data class Record(val path: String, val indexedPid: Long, val pid: Long, val name: String)
-    data class Move(val file: ScannedFile, val record: Record?, val folder: String, val proof: ArtistResolver.Proof)
+    data class Move(val file: ScannedFile, val record: Record?, val folder: String, val proof: ArtistResolver.Proof, val uid: Long)
     data class Calibration(val shape: String, val column: Int?, val confirmedUid: Long? = null)
     class Group(val shape: String, val rule: Int?, val confirmedUid: Long?) {
         var count = 0
@@ -47,17 +46,23 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
     private val resolver get() = app.contentResolver
     private val prefs get() = app.getSharedPreferences("artist_organizer_v1", Context.MODE_PRIVATE)
     private val rootId = Docs.getTreeDocumentId(tree)
-    private val root = doc(rootId)
+    private val formatKey = "format/$tree"
+    val format get() = prefs.getString(formatKey, null) ?: ArtistFolders.DEFAULT
     private val rulePrefix = "rule/$tree/"
     private val uidPrefix = "confirmed/$tree/"
     private val journal = "pending/$tree"
     private fun doc(id: String): Uri = Docs.buildDocumentUriUsingTree(tree, id)
     private fun child(id: String, name: String) = id + (if (id.endsWith(':')) "" else "/") + name
 
-    suspend fun plan(progress: (Int) -> Unit, change: Calibration? = null) = withContext(Dispatchers.IO) {
+    suspend fun plan(progress: (Int) -> Unit, change: Calibration? = null, newFormat: String? = null) = withContext(Dispatchers.IO) {
         require(tree.authority == "com.android.externalstorage.documents")
         lock.withLock {
             recover()
+            newFormat?.let {
+                require(ArtistFolders.render(it, Long.MAX_VALUE, "画师") != null)
+                check(prefs.edit().putString(formatKey, it).commit())
+            }
+            val pattern = format
             change?.let { (shape, rule, confirmedUid) ->
                 val editor = prefs.edit()
                 if (rule == null) editor.remove(rulePrefix + shape) else editor.putInt(rulePrefix + shape, rule)
@@ -80,18 +85,24 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
             val rules = prefs.all
             val folders = HashMap<Long, String>()
             val existing = HashMap<Long, String>()
-            for (file in files) {
-                val segment = Docs.getDocumentId(file.docUri).removePrefix(child(rootId, "")).substringBefore('/')
-                val artist = artistFolder.matchEntire(segment)?.groupValues?.get(1)?.toLongOrNull() ?: continue
-                existing[artist] = if ((existing[artist] ?: segment) == segment) segment else ""
+            val recognized = mutableMapOf<String, Long>()
+            if (pattern == ArtistFolders.DEFAULT) {
+                for (file in files) {
+                    val segment = Docs.getDocumentId(file.docUri).removePrefix(child(rootId, "")).substringBefore('/')
+                    val artist = ArtistFolders.legacyUid(segment) ?: continue
+                    if (ArtistFolders.key(child(rootId, segment)) in rules &&
+                        rules[ArtistFolders.key(child(rootId, segment))] != artist) continue
+                    existing[artist] = if ((existing[artist] ?: segment) == segment) segment else ""
+                }
             }
             for ((i, file) in files.withIndex()) {
                 if (i % 128 == 0) currentCoroutineContext().ensureActive()
                 val id = Docs.getDocumentId(file.docUri)
                 val name = file.displayName
                 if (!id.endsWith("/$name") && id != child(rootId, name)) continue
-                val parents = id.removeSuffix(name).substringAfter(':').split('/')
-                if (parents.any { artistFolder.matches(it) }) {
+                if (!id.startsWith(child(rootId, "")) || name.isBlank() || '/' in name || '\\' in name ||
+                    name == "." || name == "..") continue
+                if (ArtistFolders.archived(id, rules)) {
                     plan.already++
                     continue
                 }
@@ -105,16 +116,32 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
                 val decision = names.decide(name, record?.let { if (it.name == name) it.pid else -1L }, group.rule, fields, group.confirmedUid)
                 if (decision.proof == ArtistResolver.Proof.CONFLICT) plan.conflicts++
                 val uid = decision.uid ?: continue
-                if (existing[uid] == "") {
+                if (uid <= 0 || existing[uid] == "") {
                     plan.conflicts++
                     continue
                 }
                 val folder = existing[uid] ?: folders.getOrPut(uid) {
-                    val label = names.artist(uid).ifBlank { "UID" }
-                    FsSanitizer.cleanSegment(label.take(42).dropLastWhile { it.isHighSurrogate() }) + " ($uid)"
+                    ArtistFolders.render(pattern, uid, names.artist(uid)).orEmpty()
+                }
+                val folderId = child(rootId, folder)
+                val owner = rules[ArtistFolders.key(folderId)]
+                if (folder.isEmpty() || (owner != null && owner != uid)) {
+                    plan.conflicts++
+                    continue
+                }
+                if (id.startsWith("$folderId/", ignoreCase = true)) {
+                    recognized[ArtistFolders.key(folderId)] = uid
+                    plan.already++
+                    continue
                 }
                 group.matched++
-                plan.moves.add(Move(file, record, folder, decision.proof))
+                plan.moves.add(Move(file, record, folder, decision.proof, uid))
+            }
+            // Remember exact, UID-backed matches even if there is nothing to move.
+            if (recognized.isNotEmpty()) {
+                val editor = prefs.edit()
+                recognized.forEach { (key, uid) -> editor.putLong(key, uid) }
+                check(editor.commit())
             }
             plan.groups.addAll(groups.values.filter { '#' in it.shape }.sortedByDescending { it.count - it.matched })
             plan
@@ -208,21 +235,31 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
         val target = try {
             if (!matches(src, file.size, file.lastModified, true)) return false
             folders.getOrPut(folderId) {
-                val dir = doc(folderId)
-                if (resolver.getType(dir) == null) {
-                    check(Docs.createDocument(resolver, root, Docs.Document.MIME_TYPE_DIR, entry.folder) == dir)
+                var parent = rootId
+                for (segment in entry.folder.split('/')) {
+                    val next = child(parent, segment)
+                    if (prefs.getLong(ArtistFolders.key(next), entry.uid) != entry.uid) return false
+                    val dir = doc(next)
+                    if (resolver.getType(dir) == null) {
+                        check(segment.lowercase() !in children(parent))
+                        check(Docs.createDocument(resolver, doc(parent), Docs.Document.MIME_TYPE_DIR, segment) == dir)
+                    }
+                    check(resolver.getType(dir) == Docs.Document.MIME_TYPE_DIR)
+                    parent = next
                 }
-                check(resolver.getType(dir) == Docs.Document.MIME_TYPE_DIR)
+                val dir = doc(folderId)
                 Destination(dir, children(folderId))
             }
         } catch (_: Exception) { return false }
-        if (!target.files.add(name.lowercase())) return false
+        val key = ArtistFolders.key(folderId)
+        if (prefs.getLong(key, entry.uid) != entry.uid) return false
+        if (!ArtistFolders.reserve(target.files, name)) return false
 
         // One durable intent at a time. Never copy/delete as a fallback, even on provider failure.
         val intent = JSONObject().put("src", src.toString()).put("dest", dest.toString())
             .put("size", file.size).put("time", file.lastModified).put("name", name)
         entry.record?.let { intent.put("path", it.path).put("pid", it.indexedPid) }
-        check(prefs.edit().putString(journal, intent.toString()).commit())
+        check(prefs.edit().putString(journal, intent.toString()).putLong(key, entry.uid).commit())
         // The local provider also rejects a target created after the directory snapshot.
         val moved = runCatching { Docs.moveDocument(resolver, src, doc(parentId), target.uri) }.getOrNull()
         return reconcile(intent, moved == dest)
@@ -274,6 +311,5 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
 
     companion object {
         private val lock = Mutex()
-        private val artistFolder = Regex(""".+ \(([0-9]+)\)""")
     }
 }
