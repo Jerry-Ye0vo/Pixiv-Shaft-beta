@@ -119,6 +119,7 @@ jobs:
       # 测试代码相同，多跑一遍只是白费 R8 前的编译时间。
       - name: Run unit tests
         env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
           SHAFT_EVENTS_HMAC: ${{ secrets.SHAFT_EVENTS_HMAC }}
         run: >-
           ./gradlew
