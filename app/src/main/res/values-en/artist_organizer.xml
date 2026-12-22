@@ -34,4 +34,11 @@
     <string name="artist_format_error">Use a relative path with {author_id} and up to 10 levels. Check placeholders, characters and length.</string>
     <string name="artist_format_reset">Restore default format</string>
     <string name="artist_format_apply">Apply and preview again</string>
+    <string name="restore_title">Gather into one folder</string>
+    <string name="restore_info">Select the original download folder as destination. Only artist archives with download or move records qualify. Choose a narrower source in the preview.</string>
+    <string name="restore_target">Destination (selected folder)\n%1$s</string>
+    <string name="restore_scope">Choose source · %1$s</string>
+    <string name="restore_all">All verified archives</string>
+    <string name="restore_counts">To move %1$d · Already there %2$d · Duplicate names %3$d\nUnsupported or changed %4$d · Unverified or outside scope %5$d</string>
+    <string name="restore_note">Names stay unchanged. No overwrites or folder deletion. Cancel stops future moves only. Gallery and picker updates may take time. Download settings stay unchanged. To keep one album, point new downloads to this folder without artist subfolders.</string>
 </resources>

@@ -24,7 +24,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal class ArtistOrganizerFlow(private val host: Fragment) {
+internal class ArtistOrganizerFlow(private val host: Fragment, private val restore: Boolean = false) {
     private var active: WitDialog? = null
     private var job: Job? = null
     private val picker = host.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -40,10 +40,18 @@ internal class ArtistOrganizerFlow(private val host: Fragment) {
                 app.contentResolver.takePersistableUriPermission(uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             }
+            if (restore) {
+                val result = organizer.restorePreview { n -> status(app.getString(R.string.artist_progress, n)) }
+                if (result.total >= DownloadTreeScanner.MAX_FILES) message(text(R.string.artist_limit))
+                else restorePage(organizer, result, "")
+                return@work
+            }
             val plan = organizer.plan({ n -> status(app.getString(R.string.artist_progress, n)) })
             preview(organizer, plan)
         }
     }
+
+    private val title get() = if (restore) R.string.restore_title else R.string.artist_sort
 
     fun start() = picker.launch(null)
     fun close() {
@@ -57,13 +65,13 @@ internal class ArtistOrganizerFlow(private val host: Fragment) {
     private fun message(body: String) {
         active?.dismiss()
         active = WitDialog.MessageDialogBuilder(host.requireContext())
-            .setTitle(R.string.artist_sort).setMessage(body)
+            .setTitle(title).setMessage(body)
             .addAction(R.string.sure) { d, _ -> d.dismiss() }.create().also { it.show() }
     }
 
     private fun work(block: suspend ((String) -> Unit) -> Unit) {
         val status = TextView(host.requireContext()).apply { setText(R.string.rename_dl_scanning_start) }
-        panel(R.string.artist_sort, { addView(status) }, cancel = { job?.cancel() })
+        panel(title, { addView(status) }, cancel = { job?.cancel() })
         job = host.viewLifecycleOwner.lifecycleScope.launch {
             try {
                 block { value -> status.post { status.text = value } }
@@ -113,6 +121,45 @@ internal class ArtistOrganizerFlow(private val host: Fragment) {
     private fun LinearLayout.pages(page: Int, size: Int, go: (Int) -> Unit) {
         if (page > 0) row(text(R.string.artist_prev)) { go(page - 1) }
         if ((page + 1) * PAGE < size) row(text(R.string.artist_next)) { go(page + 1) }
+    }
+
+    private fun restorePage(org: ArtistOrganizer, result: ArtistOrganizer.Restore, scope: String,
+                            plan: ArtistOrganizer.Plan = result.select(scope), page: Int = 0) {
+        panel(title, {
+            row(text(R.string.restore_target, org.rootId))
+            row(text(R.string.restore_scope, scope.ifEmpty { text(R.string.restore_all) })) {
+                val paths = sortedSetOf<String>()
+                for ((parent, _) in result.candidates) {
+                    var path = parent
+                    while (path.isNotEmpty() && paths.add(path)) path = path.substringBeforeLast('/', "")
+                }
+                scopePage(org, result, paths.toList(), 0)
+            }
+            row(text(R.string.restore_counts, plan.moves.size, plan.already, plan.conflicts,
+                result.unsupported, result.total - plan.moves.size - plan.already - plan.conflicts - result.unsupported))
+            row(text(R.string.restore_note))
+            for (entry in plan.moves.drop(page * PAGE).take(PAGE)) {
+                row(android.provider.DocumentsContract.getDocumentId(entry.file.docUri) +
+                    "\n→ " + ceui.pixiv.download.maintenance.ArchiveRestore.prefix(org.rootId) + entry.file.displayName)
+            }
+            pages(page, plan.moves.size) { restorePage(org, result, scope, plan, it) }
+        }, action = if (plan.moves.isEmpty()) null else R.string.artist_move) {
+            val app = host.requireContext().applicationContext
+            work { status ->
+                val n = org.apply(plan) { moved, total -> status(app.getString(R.string.artist_moving, moved, total)) }
+                message(text(R.string.artist_done, n, plan.moves.size - n))
+            }
+        }
+    }
+
+    private fun scopePage(org: ArtistOrganizer, result: ArtistOrganizer.Restore, paths: List<String>, page: Int) {
+        panel(title, {
+            row(text(R.string.restore_all)) { restorePage(org, result, "") }
+            paths.drop(page * PAGE).take(PAGE).forEach { path ->
+                row(path) { restorePage(org, result, path) }
+            }
+            pages(page, paths.size) { scopePage(org, result, paths, it) }
+        })
     }
 
     private fun editFormat(org: ArtistOrganizer, plan: ArtistOrganizer.Plan) {

@@ -34,4 +34,11 @@
     <string name="artist_format_error">请输入安全的相对目录，包含 {author_id}，最多 10 层。请检查占位符、非法字符和长度。</string>
     <string name="artist_format_reset">恢复默认格式</string>
     <string name="artist_format_apply">应用并重新预览</string>
+    <string name="restore_title">汇总回单目录（恢复单相册）</string>
+    <string name="restore_info">选择原下载目录作为目标，只汇总其子目录中有下载或移动记录的画师归档图片。可在预览中限定来源。</string>
+    <string name="restore_target">汇总到所选目录根部\n%1$s</string>
+    <string name="restore_scope">选择来源范围 · %1$s</string>
+    <string name="restore_all">全部可信画师归档</string>
+    <string name="restore_counts">待移动 %1$d · 已在目标 %2$d · 同名跳过 %3$d\n不支持移动或已变更 %4$d · 未确认或范围外 %5$d</string>
+    <string name="restore_note">保留原名，不覆盖、不删目录。取消只停止后续移动。系统媒体库和选图应用刷新可能需要时间。此操作不改下载设置，要维持单相册，请把新下载模板指向同一目录并去掉画师子目录。</string>
 </resources>

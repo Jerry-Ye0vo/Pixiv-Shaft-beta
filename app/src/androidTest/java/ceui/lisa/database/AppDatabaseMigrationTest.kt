@@ -29,6 +29,18 @@ class AppDatabaseMigrationTest {
             dao.rememberTags(ceui.pixiv.ui.profile.LocalImageTags("old", "model", "stamp", "hash", "[]", 10, 1))
             assertEquals(0, dao.relocateDownload("art.jpg", 41, "old", "new"))
             assertEquals(0, dao.relocateDownload("art.jpg", 42, "wrong", "new"))
+            // An interrupted reconciliation must leave both indexes ready for journal replay.
+            val interrupted = runCatching {
+                db.runInTransaction(Runnable {
+                    assertEquals(1, dao.relocateDownload("art.jpg", 42, "old", "new"))
+                    assertEquals(1, dao.relocateTags("old", "new"))
+                    throw java.util.concurrent.CancellationException()
+                })
+            }
+            assertTrue(interrupted.exceptionOrNull() is java.util.concurrent.CancellationException)
+            assertEquals("old", db.downloadDao().getPathByFileName("art.jpg"))
+            assertEquals("hash", dao.findTags("old", "model")?.sha256)
+            assertNull(dao.findTags("new", "model"))
             db.runInTransaction {
                 assertEquals(1, dao.relocateDownload("art.jpg", 42, "old", "new"))
                 assertEquals(1, dao.relocateTags("old", "new"))

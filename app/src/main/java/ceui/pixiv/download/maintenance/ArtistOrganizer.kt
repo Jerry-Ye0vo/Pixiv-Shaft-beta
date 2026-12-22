@@ -26,7 +26,7 @@ import org.json.JSONObject
 
 /** Only local ExternalStorageProvider has the path-based IDs needed for crash reconciliation. */
 internal class ArtistOrganizer(private val app: Context, private val tree: Uri) {
-    data class Record(val path: String, val indexedPid: Long, val pid: Long, val name: String)
+    data class Record(val path: String, val indexedPid: Long, val pid: Long, val name: String, val author: Long)
     data class Move(val file: ScannedFile, val record: Record?, val folder: String, val proof: ArtistResolver.Proof, val uid: Long)
     data class Calibration(val shape: String, val column: Int?, val confirmedUid: Long? = null)
     class Group(val shape: String, val rule: Int?, val confirmedUid: Long?) {
@@ -45,7 +45,7 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
     private val db get() = AppDatabase.getAppDatabase(app)
     private val resolver get() = app.contentResolver
     private val prefs get() = app.getSharedPreferences("artist_organizer_v1", Context.MODE_PRIVATE)
-    private val rootId = Docs.getTreeDocumentId(tree)
+    val rootId = Docs.getTreeDocumentId(tree)
     private val formatKey = "format/$tree"
     val format get() = prefs.getString(formatKey, null) ?: ArtistFolders.DEFAULT
     private val rulePrefix = "rule/$tree/"
@@ -182,11 +182,66 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
                 val id = runCatching { Docs.getDocumentId(uri) }.getOrNull() ?: continue
                 if (id !in wanted) continue
                 val pid = if (valid && id !in records) m.id else -1L
-                records[id] = Record(row.filePath, row.illustId, pid, row.fileName)
+                records[id] = Record(row.filePath, row.illustId, pid, row.fileName, m.authorId)
             }
             after = rows.last().sequence
         }
         return records
+    }
+
+    class Restore(val total: Int, val occupied: Set<String>) {
+        var already = 0
+        var unsupported = 0
+        val candidates = mutableListOf<Pair<String, Move>>()
+
+        fun select(scope: String): Plan {
+            val names = occupied.toMutableSet()
+            val plan = Plan()
+            plan.total = total
+            plan.already = already
+            for ((parent, move) in candidates) {
+                if (!ArchiveRestore.includes(scope, parent)) continue
+                if (ArtistFolders.reserve(names, move.file.displayName)) plan.moves.add(move)
+                else plan.conflicts++
+            }
+            return plan
+        }
+    }
+
+    suspend fun restorePreview(progress: (Int) -> Unit) = withContext(Dispatchers.IO) {
+        require(tree.authority == "com.android.externalstorage.documents")
+        lock.withLock {
+            recover()
+            check(resolver.getType(doc(rootId)) == Docs.Document.MIME_TYPE_DIR)
+            val files = arrayListOf<ScannedFile>()
+            DownloadTreeScanner.scan(app, tree, { n, _ -> progress(n) }) { files.add(it) }
+            val result = Restore(files.size, children(rootId))
+            if (files.size >= DownloadTreeScanner.MAX_FILES) return@withLock result
+            val records = loadIndex(ArtistResolver(NameParser.buildCandidates()),
+                files.mapTo(HashSet()) { Docs.getDocumentId(it.docUri) })
+            val history = prefs.all
+            for (file in files) {
+                currentCoroutineContext().ensureActive()
+                val id = Docs.getDocumentId(file.docUri)
+                val parent = ArchiveRestore.relative(rootId, id, file.displayName) ?: continue
+                if (parent.isEmpty()) {
+                    result.already++
+                    continue
+                }
+                val record = records[id]
+                if (record != null && (record.pid <= 0 || record.name != file.displayName)) continue
+                val owner = history[ArtistFolders.key(child(rootId, parent))] as? Long
+                val moved = prefs.getString("moved/$id", null) == ArchiveRestore.stamp(file.size, file.lastModified)
+                if (!ArchiveRestore.trusted(parent, owner, record?.author, moved)) continue
+                if (file.size <= 0 || file.lastModified <= 0 ||
+                    !runCatching { matches(file.docUri, file.size, file.lastModified, true) }.getOrDefault(false)) {
+                    result.unsupported++
+                    continue
+                }
+                result.candidates.add(parent to Move(file, record, "", ArtistResolver.Proof.RECORD, 0))
+            }
+            result
+        }
     }
 
     suspend fun apply(plan: Plan, progress: (Int, Int) -> Unit): Int = withContext(Dispatchers.IO) {
@@ -229,14 +284,15 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
         val src = file.docUri
         val name = file.displayName
         val parentId = Docs.getDocumentId(src).removeSuffix(name).trimEnd('/')
-        val folderId = child(rootId, entry.folder)
+        val restoring = entry.folder.isEmpty()
+        val folderId = if (restoring) rootId else child(rootId, entry.folder)
         val dest = doc(child(folderId, name))
         if (file.size <= 0 || file.lastModified <= 0 || src == dest) return false
         val target = try {
             if (!matches(src, file.size, file.lastModified, true)) return false
             folders.getOrPut(folderId) {
                 var parent = rootId
-                for (segment in entry.folder.split('/')) {
+                if (!restoring) for (segment in entry.folder.split('/')) {
                     val next = child(parent, segment)
                     if (prefs.getLong(ArtistFolders.key(next), entry.uid) != entry.uid) return false
                     val dir = doc(next)
@@ -252,14 +308,17 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
             }
         } catch (_: Exception) { return false }
         val key = ArtistFolders.key(folderId)
-        if (prefs.getLong(key, entry.uid) != entry.uid) return false
+        if (!restoring && prefs.getLong(key, entry.uid) != entry.uid) return false
         if (!ArtistFolders.reserve(target.files, name)) return false
 
         // One durable intent at a time. Never copy/delete as a fallback, even on provider failure.
         val intent = JSONObject().put("src", src.toString()).put("dest", dest.toString())
             .put("size", file.size).put("time", file.lastModified).put("name", name)
         entry.record?.let { intent.put("path", it.path).put("pid", it.indexedPid) }
-        check(prefs.edit().putString(journal, intent.toString()).putLong(key, entry.uid).commit())
+        if (!restoring && entry.record == null) intent.put("remember", true)
+        val editor = prefs.edit().putString(journal, intent.toString())
+        if (!restoring) editor.putLong(key, entry.uid)
+        check(editor.commit())
         // The local provider also rejects a target created after the directory snapshot.
         val moved = runCatching { Docs.moveDocument(resolver, src, doc(parentId), target.uri) }.getOrNull()
         return reconcile(intent, moved == dest)
@@ -305,7 +364,11 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
             }
             dao.relocateTags(src.toString(), dest.toString())
         }
-        clearJournal()
+        val editor = prefs.edit().remove(journal).remove("moved/${Docs.getDocumentId(src)}")
+        if (intent.optBoolean("remember")) {
+            editor.putString("moved/${Docs.getDocumentId(dest)}", ArchiveRestore.stamp(size, time))
+        }
+        check(editor.commit())
         return true
     }
 
