@@ -496,7 +496,7 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
         card.addView(bodyText(getString(if (restore) R.string.restore_info else if (artist) R.string.artist_info else R.string.rename_dl_card_body)))
         val btn = TextView(requireContext()).apply {
             minimumHeight = dp(48)
-            text = getString(if (artist || restore) R.string.artist_pick else R.string.rename_dl_entry)
+            text = getString(if (restore) R.string.restore_select else if (artist) R.string.artist_pick else R.string.rename_dl_entry)
             setTextColor(0xFF6C5CE7.toInt())
             setBackgroundResource(R.drawable.bg_v3_pill_secondary)
             gravity = android.view.Gravity.CENTER

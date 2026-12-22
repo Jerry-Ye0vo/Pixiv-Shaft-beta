@@ -2,6 +2,10 @@ package ceui.pixiv.ui.settings
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract as Docs
+import ceui.pixiv.download.maintenance.ArchiveRestore
+import ceui.pixiv.download.maintenance.RestoreTrees
 import android.view.View
 import android.widget.EditText
 import androidx.core.widget.doAfterTextChanged
@@ -27,33 +31,69 @@ import kotlinx.coroutines.withContext
 internal class ArtistOrganizerFlow(private val host: Fragment, private val restore: Boolean = false) {
     private var active: WitDialog? = null
     private var job: Job? = null
+    private var trees = RestoreTrees()
+    private val title get() = if (restore) R.string.restore_title else R.string.artist_sort
+
     private val picker = host.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri == null) return@registerForActivityResult
-        if (uri.authority != "com.android.externalstorage.documents") {
-            message(text(R.string.artist_local))
-            return@registerForActivityResult
+        if (restore) {
+            if (uri != null) trees = trees.copy(source = uri)
+            chooseTrees()
+        } else if (uri != null) {
+            if (uri.authority != ArchiveRestore.LOCAL) message(text(R.string.artist_local))
+            else scan(uri, null)
         }
+    }
+    private val targetPicker = host.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) trees = trees.copy(target = uri)
+        chooseTrees()
+    }
+
+    fun start() {
+        if (!restore) return picker.launch(null)
+        trees = RestoreTrees()
+        chooseTrees()
+    }
+
+    private fun chooseTrees() {
+        val (from, to) = trees
+        val ready = trees.ready
+        val supported = trees.supported
+        panel(title, {
+            row(text(R.string.restore_source) + (from?.let { "\n" + Docs.getTreeDocumentId(it) } ?: "")) {
+                active?.dismiss()
+                picker.launch(null)
+            }
+            row(text(R.string.restore_choose) + (to?.let { "\n" + Docs.getTreeDocumentId(it) } ?: "")) {
+                active?.dismiss()
+                targetPicker.launch(null)
+            }
+            row(text(if (ready && !supported) R.string.restore_unavailable else R.string.restore_info))
+        }, action = if (supported) R.string.restore_preview else null) {
+            scan(requireNotNull(from), requireNotNull(to))
+        }
+    }
+
+    private fun scan(uri: Uri, destination: Uri?) {
         val app = host.requireContext().applicationContext
-        val organizer = ArtistOrganizer(app, uri)
+        val organizer = ArtistOrganizer(app, uri, destination)
         work { status ->
             withContext(Dispatchers.IO) {
-                app.contentResolver.takePersistableUriPermission(uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                for (grant in listOfNotNull(uri, destination).distinct()) {
+                    app.contentResolver.takePersistableUriPermission(grant,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                }
             }
             if (restore) {
                 val result = organizer.restorePreview { n -> status(app.getString(R.string.artist_progress, n)) }
                 if (result.total >= DownloadTreeScanner.MAX_FILES) message(text(R.string.artist_limit))
                 else restorePage(organizer, result, "")
-                return@work
+            } else {
+                val plan = organizer.plan({ n -> status(app.getString(R.string.artist_progress, n)) })
+                preview(organizer, plan)
             }
-            val plan = organizer.plan({ n -> status(app.getString(R.string.artist_progress, n)) })
-            preview(organizer, plan)
         }
     }
 
-    private val title get() = if (restore) R.string.restore_title else R.string.artist_sort
-
-    fun start() = picker.launch(null)
     fun close() {
         job?.cancel()
         active?.dismiss()
@@ -77,8 +117,10 @@ internal class ArtistOrganizerFlow(private val host: Fragment, private val resto
                 block { value -> status.post { status.text = value } }
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: ArtistOrganizer.UnsupportedDestination) {
+                message(text(R.string.restore_readonly))
             } catch (_: Exception) {
-                message(text(R.string.artist_failed))
+                message(text(if (restore) R.string.restore_failed else R.string.artist_failed))
             }
         }
     }
@@ -126,7 +168,7 @@ internal class ArtistOrganizerFlow(private val host: Fragment, private val resto
     private fun restorePage(org: ArtistOrganizer, result: ArtistOrganizer.Restore, scope: String,
                             plan: ArtistOrganizer.Plan = result.select(scope), page: Int = 0) {
         panel(title, {
-            row(text(R.string.restore_target, org.rootId))
+            row(text(R.string.restore_target, org.rootId, org.targetId)) { chooseTrees() }
             row(text(R.string.restore_scope, scope.ifEmpty { text(R.string.restore_all) })) {
                 val paths = sortedSetOf<String>()
                 for ((parent, _) in result.candidates) {
@@ -139,8 +181,8 @@ internal class ArtistOrganizerFlow(private val host: Fragment, private val resto
                 result.unsupported, result.total - plan.moves.size - plan.already - plan.conflicts - result.unsupported))
             row(text(R.string.restore_note))
             for (entry in plan.moves.drop(page * PAGE).take(PAGE)) {
-                row(android.provider.DocumentsContract.getDocumentId(entry.file.docUri) +
-                    "\n→ " + ceui.pixiv.download.maintenance.ArchiveRestore.prefix(org.rootId) + entry.file.displayName)
+                row(Docs.getDocumentId(entry.file.docUri) +
+                    "\n→ " + ArchiveRestore.prefix(org.targetId) + entry.file.displayName)
             }
             pages(page, plan.moves.size) { restorePage(org, result, scope, plan, it) }
         }, action = if (plan.moves.isEmpty()) null else R.string.artist_move) {

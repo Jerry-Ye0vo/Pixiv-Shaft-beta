@@ -34,11 +34,18 @@
     <string name="artist_format_error">请输入安全的相对目录，包含 {author_id}，最多 10 层。请检查占位符、非法字符和长度。</string>
     <string name="artist_format_reset">恢复默认格式</string>
     <string name="artist_format_apply">应用并重新预览</string>
-    <string name="restore_title">汇总回单目录（恢复单相册）</string>
-    <string name="restore_info">选择原下载目录作为目标，只汇总其子目录中有下载或移动记录的画师归档图片。可在预览中限定来源。</string>
-    <string name="restore_target">汇总到所选目录根部\n%1$s</string>
+    <string name="restore_title">汇总回单目录</string>
+    <string name="restore_info">分别选择归档来源和汇总目标。仅支持同一存储卷内的本机或 SD 卡目录，只移动有可靠记录的画师归档图片。</string>
+    <string name="restore_target">来源：%1$s\n目标：%2$s\n点击重新选择</string>
     <string name="restore_scope">选择来源范围 · %1$s</string>
     <string name="restore_all">全部可信画师归档</string>
     <string name="restore_counts">待移动 %1$d · 已在目标 %2$d · 同名跳过 %3$d\n不支持移动或已变更 %4$d · 未确认或范围外 %5$d</string>
-    <string name="restore_note">保留原名，不覆盖、不删目录。取消只停止后续移动。系统媒体库和选图应用刷新可能需要时间。此操作不改下载设置，要维持单相册，请把新下载模板指向同一目录并去掉画师子目录。</string>
+    <string name="restore_note">目录不一定会显示为系统相册。保留原名，不覆盖、不删目录。取消只停止后续移动。系统媒体库和选图应用刷新可能需要时间。此操作不改下载设置，要维持单相册，请把新下载模板指向同一目录并去掉画师子目录。</string>
+    <string name="restore_select">选择来源和目标</string>
+    <string name="restore_source">选择归档来源</string>
+    <string name="restore_choose">选择汇总目标</string>
+    <string name="restore_preview">预览汇总</string>
+    <string name="restore_unavailable">无法安全移动。请在同一存储卷内选择本机或 SD 卡目录，不支持跨卷、跨提供方或云盘。</string>
+    <string name="restore_failed">无法完成汇总。请检查两个目录的读写授权和移动支持。若操作中断，请重新授权原来源和目标后重试。</string>
+    <string name="restore_readonly">目标不支持写入，无法安全移动。请重新选择允许创建文件的目录。</string>
 </resources>

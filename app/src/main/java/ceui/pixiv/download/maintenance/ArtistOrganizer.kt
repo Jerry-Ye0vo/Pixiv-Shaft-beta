@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /** Only local ExternalStorageProvider has the path-based IDs needed for crash reconciliation. */
-internal class ArtistOrganizer(private val app: Context, private val tree: Uri) {
+internal class ArtistOrganizer(private val app: Context, private val tree: Uri, private val destination: Uri? = null) {
     data class Record(val path: String, val indexedPid: Long, val pid: Long, val name: String, val author: Long)
     data class Move(val file: ScannedFile, val record: Record?, val folder: String, val proof: ArtistResolver.Proof, val uid: Long)
     data class Calibration(val shape: String, val column: Int?, val confirmedUid: Long? = null)
@@ -208,14 +208,32 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
         }
     }
 
+    val targetId get() = Docs.getTreeDocumentId(requireNotNull(destination))
+
+    class UnsupportedDestination : IllegalStateException()
+
+    private fun checkDestination() {
+        val target = requireNotNull(destination)
+        val grants = resolver.persistedUriPermissions.filter { it.isReadPermission && it.isWritePermission }
+        check(RestoreTrees(tree, target).authorized(grants.mapTo(hashSetOf()) { it.uri }))
+        check(resolver.getType(doc(rootId)) == Docs.Document.MIME_TYPE_DIR)
+        val dir = Docs.buildDocumentUriUsingTree(target, targetId)
+        check(resolver.getType(dir) == Docs.Document.MIME_TYPE_DIR)
+        val writable = resolver.query(dir, arrayOf(Docs.Document.COLUMN_FLAGS), null, null, null)?.use {
+            it.moveToFirst() && RestoreTrees.writable(it.getInt(0))
+        }
+        if (writable != true) throw UnsupportedDestination()
+    }
+
     suspend fun restorePreview(progress: (Int) -> Unit) = withContext(Dispatchers.IO) {
         require(tree.authority == "com.android.externalstorage.documents")
         lock.withLock {
             recover()
-            check(resolver.getType(doc(rootId)) == Docs.Document.MIME_TYPE_DIR)
+            checkDestination()
             val files = arrayListOf<ScannedFile>()
-            DownloadTreeScanner.scan(app, tree, { n, _ -> progress(n) }) { files.add(it) }
-            val result = Restore(files.size, children(rootId))
+            val excluded = ArchiveRestore.excluded(rootId, targetId)
+            DownloadTreeScanner.scanExcluding(app, tree, excluded, { n, _ -> progress(n) }) { files.add(it) }
+            val result = Restore(files.size, children(targetId, requireNotNull(destination)))
             if (files.size >= DownloadTreeScanner.MAX_FILES) return@withLock result
             val records = loadIndex(ArtistResolver(NameParser.buildCandidates()),
                 files.mapTo(HashSet()) { Docs.getDocumentId(it.docUri) })
@@ -224,15 +242,16 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
                 currentCoroutineContext().ensureActive()
                 val id = Docs.getDocumentId(file.docUri)
                 val parent = ArchiveRestore.relative(rootId, id, file.displayName) ?: continue
-                if (parent.isEmpty()) {
+                val parentId = if (parent.isEmpty()) rootId else child(rootId, parent)
+                if (parentId.equals(targetId, ignoreCase = true)) {
                     result.already++
                     continue
                 }
                 val record = records[id]
                 if (record != null && (record.pid <= 0 || record.name != file.displayName)) continue
-                val owner = history[ArtistFolders.key(child(rootId, parent))] as? Long
+                val owner = history[ArtistFolders.key(parentId)] as? Long
                 val moved = prefs.getString("moved/$id", null) == ArchiveRestore.stamp(file.size, file.lastModified)
-                if (!ArchiveRestore.trusted(parent, owner, record?.author, moved)) continue
+                if (!ArchiveRestore.trusted(parentId.substringAfter(':'), owner, record?.author, moved)) continue
                 if (file.size <= 0 || file.lastModified <= 0 ||
                     !runCatching { matches(file.docUri, file.size, file.lastModified, true) }.getOrDefault(false)) {
                     result.unsupported++
@@ -247,6 +266,7 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
     suspend fun apply(plan: Plan, progress: (Int, Int) -> Unit): Int = withContext(Dispatchers.IO) {
         lock.withLock {
             recover()
+            if (destination != null) checkDestination()
             var moved = 0
             val folders = HashMap<String, Destination>()
             try {
@@ -270,9 +290,9 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
 
     // Query a directory just once. DocumentsProvider may return null for a missing document,
     // which is indistinguishable from provider failure on a per-document query.
-    private fun children(id: String): MutableSet<String> {
+    private fun children(id: String, grant: Uri = tree): MutableSet<String> {
         val names = HashSet<String>()
-        val uri = Docs.buildChildDocumentsUriUsingTree(tree, id)
+        val uri = Docs.buildChildDocumentsUriUsingTree(grant, id)
         checkNotNull(resolver.query(uri, arrayOf(Docs.Document.COLUMN_DISPLAY_NAME), null, null, null)).use {
             while (it.moveToNext()) names.add(it.getString(0).lowercase())
         }
@@ -285,8 +305,15 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
         val name = file.displayName
         val parentId = Docs.getDocumentId(src).removeSuffix(name).trimEnd('/')
         val restoring = entry.folder.isEmpty()
-        val folderId = if (restoring) rootId else child(rootId, entry.folder)
-        val dest = doc(child(folderId, name))
+        val grant = if (restoring) requireNotNull(destination) else tree
+        val folderId = if (restoring) targetId else child(rootId, entry.folder)
+        if (parentId.equals(folderId, ignoreCase = true)) return false
+        if (restoring) {
+            if (src.authority != tree.authority || Docs.getTreeDocumentId(src) != rootId) return false
+            val excluded = ArchiveRestore.excluded(rootId, folderId)
+            if (excluded != null && parentId.startsWith(ArchiveRestore.prefix(excluded), true)) return false
+        }
+        val dest = Docs.buildDocumentUriUsingTree(grant, child(folderId, name))
         if (file.size <= 0 || file.lastModified <= 0 || src == dest) return false
         val target = try {
             if (!matches(src, file.size, file.lastModified, true)) return false
@@ -303,8 +330,8 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
                     check(resolver.getType(dir) == Docs.Document.MIME_TYPE_DIR)
                     parent = next
                 }
-                val dir = doc(folderId)
-                Destination(dir, children(folderId))
+                val dir = Docs.buildDocumentUriUsingTree(grant, folderId)
+                Destination(dir, children(folderId, grant))
             }
         } catch (_: Exception) { return false }
         val key = ArtistFolders.key(folderId)
@@ -329,7 +356,7 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri) 
     private fun matches(uri: Uri, size: Long, time: Long, requireMove: Boolean = false): Boolean =
         resolver.query(uri, projection, null, null, null)?.use {
             it.moveToFirst() && it.getLong(0) == size && it.getLong(1) == time &&
-                (!requireMove || it.getInt(2) and Docs.Document.FLAG_SUPPORTS_MOVE != 0)
+                (!requireMove || RestoreTrees.movable(it.getInt(2)))
         } == true
 
     private fun clearJournal() = check(prefs.edit().remove(journal).commit())

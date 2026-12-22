@@ -2,6 +2,15 @@ package ceui.pixiv.download.maintenance
 
 /** Paths are ExternalStorageProvider document IDs, never arbitrary SAF URIs. */
 internal object ArchiveRestore {
+    const val LOCAL = "com.android.externalstorage.documents"
+
+    fun supported(source: String?, target: String?, sourceId: String, targetId: String): Boolean =
+        source == LOCAL && target == source && ':' in sourceId && ':' in targetId &&
+            sourceId.substringBefore(':').equals(targetId.substringBefore(':'), ignoreCase = true)
+
+    fun excluded(source: String, target: String): String? =
+        target.takeIf { it.startsWith(prefix(source), ignoreCase = true) && !it.equals(source, true) }
+
     fun prefix(root: String) = if (root.endsWith(':')) root else "$root/"
 
     fun relative(root: String, id: String, name: String): String? {

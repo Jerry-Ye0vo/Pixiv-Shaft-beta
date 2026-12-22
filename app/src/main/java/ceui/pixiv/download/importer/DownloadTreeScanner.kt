@@ -69,6 +69,14 @@ object DownloadTreeScanner {
         treeUri: Uri,
         onProgress: (files: Int, dirs: Int) -> Unit = { _, _ -> },
         onFile: (ScannedFile) -> Unit,
+    ): Int = scanExcluding(context, treeUri, null, onProgress, onFile)
+
+    internal suspend fun scanExcluding(
+        context: Context,
+        treeUri: Uri,
+        excludedTreeId: String?,
+        onProgress: (files: Int, dirs: Int) -> Unit,
+        onFile: (ScannedFile) -> Unit,
     ): Int {
         val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
             ?: error("无法解析目录 uri：$treeUri")
@@ -121,6 +129,7 @@ object DownloadTreeScanner {
                     val mime = c.getString(mimeIdx)
                     if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
                         // visited 去重：provider 理论上不该给出环，但真出了环这里就是死循环。
+                        if (childId.equals(excludedTreeId, ignoreCase = true)) continue
                         if (depth < MAX_DEPTH && visited.add(childId)) {
                             queue.addLast(childId to depth + 1)
                         }
