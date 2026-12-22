@@ -46,6 +46,6 @@
     <string name="restore_choose">选择汇总目标</string>
     <string name="restore_preview">预览汇总</string>
     <string name="restore_unavailable">无法安全移动。请在同一存储卷内选择本机或 SD 卡目录，不支持跨卷、跨提供方或云盘。</string>
-    <string name="restore_failed">无法完成汇总。请检查两个目录的读写授权和移动支持。若操作中断，请重新授权原来源和目标后重试。</string>
+    <string name="artist_restore_failed">无法完成汇总。请检查两个目录的读写授权和移动支持。若操作中断，请重新授权原来源和目标后重试。</string>
     <string name="restore_readonly">目标不支持写入，无法安全移动。请重新选择允许创建文件的目录。</string>
 </resources>

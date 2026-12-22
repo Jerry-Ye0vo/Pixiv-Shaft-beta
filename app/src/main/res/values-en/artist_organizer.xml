@@ -46,6 +46,6 @@
     <string name="restore_choose">Choose destination</string>
     <string name="restore_preview">Preview moves</string>
     <string name="restore_unavailable">Cannot move safely. Choose folders on one local or SD card volume. Cross-volume, cross-provider and cloud moves are unsupported.</string>
-    <string name="restore_failed">Cannot finish. Check both folder permissions and native move support. After interruption, grant access to the original folders and retry.</string>
+    <string name="artist_restore_failed">Cannot finish. Check both folder permissions and native move support. After interruption, grant access to the original folders and retry.</string>
     <string name="restore_readonly">Cannot move safely into this destination. Choose a folder that allows creating files.</string>
 </resources>

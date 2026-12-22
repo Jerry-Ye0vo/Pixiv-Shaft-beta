@@ -120,7 +120,7 @@ internal class ArtistOrganizerFlow(private val host: Fragment, private val resto
             } catch (_: ArtistOrganizer.UnsupportedDestination) {
                 message(text(R.string.restore_readonly))
             } catch (_: Exception) {
-                message(text(if (restore) R.string.restore_failed else R.string.artist_failed))
+                message(text(if (restore) R.string.artist_restore_failed else R.string.artist_failed))
             }
         }
     }
