@@ -1,7 +1,7 @@
 name: Beta 1 targeted regression
 on:
   push:
-    branches: [release/4.10.0-beta.1]
+    branches: [release/4.10.0-beta.2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +31,8 @@ jobs:
             --tests ceui.pixiv.download.model.ModelSharedQueueTest \
             --tests ceui.pixiv.ui.account.AccountDataPurgeTest \
             --tests ceui.pixiv.download.maintenance.ArtistResolverTest \
+            --tests ceui.pixiv.download.maintenance.ArtistFoldersTest \
+            --tests ceui.pixiv.download.maintenance.ArchiveRestoreTest \
             --tests ceui.lisa.http.DohCacheTest \
             --tests ceui.pixiv.download.StageStoreTest \
             --tests ceui.pixiv.imageloader.ResumableOkHttpFetcherTest \

@@ -2,7 +2,7 @@ name: Publish Beta
 
 on:
   push:
-    branches: [release/4.10.0-beta.1]
+    branches: [release/4.10.0-beta.2]
   workflow_dispatch:
 
 permissions:
@@ -15,12 +15,12 @@ concurrency:
 
 jobs:
   apk:
-    if: github.repository == 'Jerry-Ye0vo/Pixiv-Shaft-beta' && github.ref == 'refs/heads/release/4.10.0-beta.1'
+    if: github.repository == 'Jerry-Ye0vo/Pixiv-Shaft-beta' && github.ref == 'refs/heads/release/4.10.0-beta.2'
     name: Signed Beta and publication
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      BETA_REVISION: '1'
+      BETA_REVISION: '2'
       BETA_REGRESSION_WORKFLOW: '.github/workflows/profile-regression.yml'
       BETA_REGRESSION_ARTIFACT: 'profile-regression'
     steps:
