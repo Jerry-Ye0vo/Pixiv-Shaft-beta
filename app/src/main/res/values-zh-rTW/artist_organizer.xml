@@ -29,4 +29,23 @@
     <string name="artist_uid_info">預設只比對本機已知繪師。若已確定範例中的 %1$d 是繪師 UID，可另外允許同格式、同位置的這個值。沒有暱稱時會使用 UID 建資料夾，衝突檔案仍會跳過。</string>
     <string name="artist_uid_known">只比對本機已知繪師</string>
     <string name="artist_uid_confirm">同時確認 UID %1$d</string>
+    <string name="artist_format">繪師資料夾格式</string>
+    <string name="artist_format_help">必須包含 {author_id}，暱稱用 {author}，以 / 分層。僅儲存到所選資料夾，已整理的圖片維持原位。</string>
+    <string name="artist_format_error">請檢查含 {author_id} 的相對路徑、字元與長度，最多 10 層。</string>
+    <string name="artist_format_reset">還原預設格式</string>
+    <string name="artist_format_apply">套用並重新預覽</string>
+    <string name="restore_title">彙整至單一資料夾</string>
+    <string name="restore_info">請在同一本機儲存磁碟區或 SD 卡分別選擇來源和目的地。僅移動有可靠紀錄的繪師歸檔圖片。</string>
+    <string name="restore_target">來源：%1$s\n目的地：%2$s\n點選重新選擇</string>
+    <string name="restore_scope">選擇來源範圍 · %1$s</string>
+    <string name="restore_all">全部可信繪師歸檔</string>
+    <string name="restore_counts">待移動 %1$d · 已在目的地 %2$d · 同名略過 %3$d\n不支援或已變更 %4$d · 未確認或範圍外 %5$d</string>
+    <string name="restore_note">保留原名，不覆寫、不刪資料夾。取消只停止後續移動。系統相簿可能延遲更新或不顯示。下載設定不變，若要維持單一相簿，請將新下載範本指向同一資料夾並移除繪師子資料夾。</string>
+    <string name="restore_select">選擇來源和目的地</string>
+    <string name="restore_source">選擇歸檔來源</string>
+    <string name="restore_choose">選擇彙整目的地</string>
+    <string name="restore_preview">預覽彙整</string>
+    <string name="restore_unavailable">不支援跨磁碟區、跨提供者或雲端移動。</string>
+    <string name="artist_restore_failed">請確認兩個資料夾的讀寫權限和移動支援。中斷後請重新授權原來源和目的地。</string>
+    <string name="restore_readonly">請選擇允許寫入的目的地。</string>
 </resources>

@@ -29,4 +29,23 @@
     <string name="artist_uid_info">Varsayılan olarak bilinen sanatçılar eşleşir. %1$d sanatçı kimliği ise bu biçimde aynı alandaki bu değere de izin verebilirsiniz. Ad yoksa UID kullanılır. Çakışmalar atlanır.</string>
     <string name="artist_uid_known">Yalnızca bilinen sanatçılar</string>
     <string name="artist_uid_confirm">UID %1$d değerini de onayla</string>
+    <string name="artist_format">Sanatçı klasör biçimi</string>
+    <string name="artist_format_help">{author_id} zorunludur. Ad için {author}, alt klasör için / kullanın. Yalnızca seçilen klasöre kaydedilir. Eski arşivler taşınmaz.</string>
+    <string name="artist_format_error">{author_id} içeren en fazla 10 düzeyli göreli yolun karakterlerini ve uzunluğunu kontrol edin.</string>
+    <string name="artist_format_reset">Varsayılana dön</string>
+    <string name="artist_format_apply">Uygula ve yeniden önizle</string>
+    <string name="restore_title">Tek klasörde topla</string>
+    <string name="restore_info">Kaynak ve hedefi aynı yerel birimde veya aynı SD kartta ayrı ayrı seçin. Yalnızca doğrulanmış sanatçı arşivleri taşınır.</string>
+    <string name="restore_target">Kaynak %1$s\nHedef %2$s\nDeğiştirmek için dokunun</string>
+    <string name="restore_scope">Kapsam seç · %1$s</string>
+    <string name="restore_all">Tüm doğrulanmış arşivler</string>
+    <string name="restore_counts">Taşınacak %1$d · Hedefte %2$d · Aynı ad %3$d\nDesteklenmeyen veya değişen %4$d · Belirsiz veya kapsam dışı %5$d</string>
+    <string name="restore_note">Ad korunur, üzerine yazılmaz ve klasör silinmez. İptal yalnızca sonraki taşıma işlemlerini durdurur. Albüm geç görünebilir veya görünmeyebilir. Ayarlar değişmez. Tek albüm için yeni dosyaları sanatçı alt klasörü olmadan aynı yere indirin.</string>
+    <string name="restore_select">Kaynak ve hedef seç</string>
+    <string name="restore_source">Arşiv kaynağını seç</string>
+    <string name="restore_choose">Hedef seç</string>
+    <string name="restore_preview">Önizle</string>
+    <string name="restore_unavailable">Birimler veya sağlayıcılar arası taşıma ve bulut desteklenmez.</string>
+    <string name="artist_restore_failed">İzinleri ve taşıma desteğini kontrol edin. Kesinti sonrası iki klasöre de tekrar izin verin.</string>
+    <string name="restore_readonly">Yazılabilir bir hedef seçin.</string>
 </resources>

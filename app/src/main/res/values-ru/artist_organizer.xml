@@ -29,4 +29,23 @@
     <string name="artist_uid_info">По умолчанию учитываются известные авторы. Если %1$d — UID автора, можно разрешить это значение в этом поле и формате. Если имя неизвестно, используется UID. Конфликты пропускаются.</string>
     <string name="artist_uid_known">Только известные авторы</string>
     <string name="artist_uid_confirm">Также подтвердить UID %1$d</string>
+    <string name="artist_format">Формат папки автора</string>
+    <string name="artist_format_help">Обязательно укажите {author_id}. Для имени используйте {author}, для вложенности — /. Настройка только для выбранной папки. Старые архивы останутся на месте.</string>
+    <string name="artist_format_error">Проверьте символы и длину относительного пути с {author_id}. До 10 уровней.</string>
+    <string name="artist_format_reset">Вернуть исходный формат</string>
+    <string name="artist_format_apply">Применить и проверить</string>
+    <string name="restore_title">Собрать в одну папку</string>
+    <string name="restore_info">Выберите источник и назначение отдельно на одном локальном томе или одной SD-карте. Переносятся только подтверждённые архивы авторов.</string>
+    <string name="restore_target">Откуда %1$s\nКуда %2$s\nНажмите для изменения</string>
+    <string name="restore_scope">Выбрать область · %1$s</string>
+    <string name="restore_all">Все подтверждённые архивы</string>
+    <string name="restore_counts">К переносу %1$d · Уже на месте %2$d · Совпадения имён %3$d\nНе поддерживаются или изменены %4$d · Не подтверждены или вне области %5$d</string>
+    <string name="restore_note">Имена сохраняются, файлы не заменяются, папки не удаляются. Отмена остановит дальнейший перенос. Альбом может появиться позже или не появиться. Настройки сохраняются. Для одного альбома скачивайте в ту же папку без подпапок авторов.</string>
+    <string name="restore_select">Выбрать обе папки</string>
+    <string name="restore_source">Выбрать источник</string>
+    <string name="restore_choose">Выбрать назначение</string>
+    <string name="restore_preview">Предпросмотр</string>
+    <string name="restore_unavailable">Перенос между томами или поставщиками и облачные папки не поддерживаются.</string>
+    <string name="artist_restore_failed">Проверьте права и поддержку переноса. После прерывания снова разрешите доступ к обеим папкам.</string>
+    <string name="restore_readonly">Выберите папку с правом записи.</string>
 </resources>

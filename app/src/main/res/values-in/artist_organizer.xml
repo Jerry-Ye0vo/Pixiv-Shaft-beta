@@ -29,4 +29,23 @@
     <string name="artist_uid_info">Secara bawaan hanya ilustrator yang dikenal yang cocok. Jika %1$d adalah UID ilustrator, izinkan juga nilai ini di posisi dan format yang sama. Jika nama tidak ada, UID digunakan. Konflik dilewati.</string>
     <string name="artist_uid_known">Hanya ilustrator yang dikenal</string>
     <string name="artist_uid_confirm">Konfirmasi juga UID %1$d</string>
+    <string name="artist_format">Format folder artis</string>
+    <string name="artist_format_help">Wajib ada {author_id}. Gunakan {author} untuk nama dan / untuk subfolder. Hanya berlaku di folder pilihan. Arsip lama tetap di tempat.</string>
+    <string name="artist_format_error">Periksa karakter dan panjang jalur relatif dengan {author_id}, maksimal 10 tingkat.</string>
+    <string name="artist_format_reset">Pulihkan format awal</string>
+    <string name="artist_format_apply">Terapkan dan pratinjau lagi</string>
+    <string name="restore_title">Kumpulkan ke satu folder</string>
+    <string name="restore_info">Pilih sumber dan tujuan terpisah di volume lokal atau kartu SD yang sama. Hanya arsip artis terverifikasi yang dipindahkan.</string>
+    <string name="restore_target">Sumber %1$s\nTujuan %2$s\nKetuk untuk mengganti</string>
+    <string name="restore_scope">Pilih cakupan · %1$s</string>
+    <string name="restore_all">Semua arsip terverifikasi</string>
+    <string name="restore_counts">Akan dipindah %1$d · Sudah ada %2$d · Nama sama %3$d\nTidak didukung atau berubah %4$d · Belum pasti atau di luar cakupan %5$d</string>
+    <string name="restore_note">Nama tetap, tanpa menimpa atau menghapus folder. Batal hanya menghentikan langkah berikutnya. Album mungkin terlambat muncul atau tidak terlihat. Pengaturan tetap. Untuk satu album, unduh ke tujuan yang sama tanpa subfolder artis.</string>
+    <string name="restore_select">Pilih sumber dan tujuan</string>
+    <string name="restore_source">Pilih sumber arsip</string>
+    <string name="restore_choose">Pilih tujuan</string>
+    <string name="restore_preview">Pratinjau</string>
+    <string name="restore_unavailable">Tidak mendukung perpindahan antarvolume, antarpenyedia atau penyimpanan awan.</string>
+    <string name="artist_restore_failed">Periksa izin dan dukungan pemindahan. Jika terhenti, izinkan lagi kedua folder semula.</string>
+    <string name="restore_readonly">Pilih tujuan yang bisa ditulisi.</string>
 </resources>

@@ -29,4 +29,23 @@
     <string name="artist_uid_info">通常は既知の作者のみ照合します。%1$d が作者 UID なら同じ形式の同じ位置でこの値を許可できます。名前が不明な場合は UID を使い、不一致は除外します。</string>
     <string name="artist_uid_known">既知の作者のみ</string>
     <string name="artist_uid_confirm">UID %1$d も確認</string>
+    <string name="artist_format">作者フォルダーの形式</string>
+    <string name="artist_format_help">{author_id} は必須です。名前は {author}、階層は / で指定します。設定は選択したフォルダーだけに保存され、整理済みの画像は移動しません。</string>
+    <string name="artist_format_error">{author_id} を含む相対パスを10階層以内で指定し、文字と長さを確認してください。</string>
+    <string name="artist_format_reset">既定に戻す</string>
+    <string name="artist_format_apply">適用して再プレビュー</string>
+    <string name="restore_title">1つのフォルダーに集約</string>
+    <string name="restore_info">同じ本体ストレージまたはSDカードで移動元と移動先を個別に選択します。記録を確認できた作者別画像のみ移動します。</string>
+    <string name="restore_target">移動元 %1$s\n移動先 %2$s\nタップして変更</string>
+    <string name="restore_scope">範囲を選択 · %1$s</string>
+    <string name="restore_all">確認済みの全アーカイブ</string>
+    <string name="restore_counts">移動予定 %1$d · 移動済み %2$d · 同名 %3$d\n非対応・変更済み %4$d · 未確認・対象外 %5$d</string>
+    <string name="restore_note">名前を維持し、上書きやフォルダー削除はしません。キャンセルは以降の移動のみ停止します。アルバムに表示されない場合や反映に時間がかかる場合があります。設定は変わりません。今後もまとめるには保存先を同じにして作者別の階層を外してください。</string>
+    <string name="restore_select">移動元と移動先を選択</string>
+    <string name="restore_source">移動元を選択</string>
+    <string name="restore_choose">移動先を選択</string>
+    <string name="restore_preview">移動をプレビュー</string>
+    <string name="restore_unavailable">異なるボリューム間、プロバイダー間、クラウドへの移動には対応していません。</string>
+    <string name="artist_restore_failed">両方の権限と移動対応を確認し、中断時は元の両フォルダーを再許可してください。</string>
+    <string name="restore_readonly">書き込み可能な移動先を選択してください。</string>
 </resources>
