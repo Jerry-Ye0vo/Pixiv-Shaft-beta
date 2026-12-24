@@ -12,12 +12,13 @@ class ArchiveRestoreInstrumentedTest {
     @Test fun selectionRebuildsReservationsAfterCancelAndPartialCompletion() {
         val root = "primary:ShaftImages"
         val tree = Docs.buildTreeDocumentUri("com.android.externalstorage.documents", root)
-        fun candidate(folder: String, name: String): Pair<String, ArtistOrganizer.Move> {
+        fun candidate(folder: String, name: String, verified: Boolean = true): ArchiveRestore.Candidate<ArtistOrganizer.Move> {
             val uri = Docs.buildDocumentUriUsingTree(tree, "$root/$folder/$name")
             val parent = requireNotNull(ArchiveRestore.relative(Docs.getTreeDocumentId(tree),
                 Docs.getDocumentId(uri), name))
-            return parent to ArtistOrganizer.Move(ScannedFile(uri, name, 10, 12), null, "",
-                ArtistResolver.Proof.RECORD, 0)
+            return ArchiveRestore.Candidate(parent, name,
+                ArtistOrganizer.Move(ScannedFile(uri, name, 10, 12), null, "",
+                    ArtistResolver.Proof.RECORD, 0), verified, true)
         }
         val occupied = setOf("taken.jpg")
         val preview = ArtistOrganizer.Restore(4, occupied)
@@ -30,5 +31,32 @@ class ArchiveRestoreInstrumentedTest {
         val resumed = ArtistOrganizer.Restore(4, occupied + "a.jpg")
         resumed.candidates.addAll(preview.candidates.drop(1))
         assertTrue(resumed.select("").moves.isEmpty())
+    }
+
+    @Test fun physicalFolderChoiceWithSameRootReachesRestorePlanWithoutDownloadHistory() {
+        val root = "primary:Pictures/TestLibrary"
+        val tree = Docs.buildTreeDocumentUri(ArchiveRestore.LOCAL, root)
+        fun row(id: String, name: String): ArchiveRestore.Candidate<ArtistOrganizer.Move>? {
+            val location = ArchiveRestore.location(root, root, id, name) ?: return null
+            if (location.already) return null
+            val file = ScannedFile(Docs.buildDocumentUriUsingTree(tree, id), name, 10, 12)
+            val move = ArtistOrganizer.Move(file, null, "", ArtistResolver.Proof.RECORD, 0)
+            return ArchiveRestore.Candidate(location.relativeParent, name, move, false, true)
+        }
+        val preview = ArtistOrganizer.Restore(4, setOf("root.jpg"))
+        preview.already = 1
+        assertNull(row("$root/root.jpg", "root.jpg"))
+        preview.candidates.add(requireNotNull(row("$root/旧画师/keep.jpg", "keep.jpg")))
+        preview.candidates.add(requireNotNull(row("$root/旧画师/root.JPG", "root.JPG")))
+        preview.candidates.add(requireNotNull(row("$root/其他/other.jpg", "other.jpg")))
+        assertEquals(0, preview.select("").moves.size)
+        assertEquals(1, preview.select("").already)
+        val plan = preview.select("旧画师", includeUnverified = true)
+        assertEquals("keep.jpg", plan.moves.single().file.displayName)
+        assertNull(plan.moves.single().record)
+        assertEquals(1, plan.conflicts)
+        assertEquals(1, plan.unverified)
+        assertEquals(1, plan.already)
+        assertEquals(listOf("其他", "旧画师"), preview.scopes(true))
     }
 }

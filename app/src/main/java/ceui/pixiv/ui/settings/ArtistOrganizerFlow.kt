@@ -166,41 +166,66 @@ internal class ArtistOrganizerFlow(private val host: Fragment, private val resto
     }
 
     private fun restorePage(org: ArtistOrganizer, result: ArtistOrganizer.Restore, scope: String,
-                            plan: ArtistOrganizer.Plan = result.select(scope), page: Int = 0) {
+                            includeUnverified: Boolean = false,
+                            plan: ArtistOrganizer.Plan = result.select(scope, includeUnverified), page: Int = 0) {
+        val mode = text(if (includeUnverified) R.string.restore_physical_mode else R.string.restore_all)
+        val label = if (scope.isEmpty()) mode else "$scope\n$mode"
         panel(title, {
             row(text(R.string.restore_target, org.rootId, org.targetId)) { chooseTrees() }
-            row(text(R.string.restore_scope, scope.ifEmpty { text(R.string.restore_all) })) {
-                val paths = sortedSetOf<String>()
-                for ((parent, _) in result.candidates) {
-                    var path = parent
-                    while (path.isNotEmpty() && paths.add(path)) path = path.substringBeforeLast('/', "")
-                }
-                scopePage(org, result, paths.toList(), 0)
+            row(text(R.string.restore_scope, label)) {
+                scopePage(org, result, includeUnverified = true, page = 0)
             }
             row(text(R.string.restore_counts, plan.moves.size, plan.already, plan.conflicts,
-                result.unsupported, result.total - plan.moves.size - plan.already - plan.conflicts - result.unsupported))
+                plan.unsupported, result.total - plan.moves.size - plan.already - plan.conflicts -
+                    plan.unsupported - plan.recordConflicts))
+            if (plan.recordConflicts > 0) row(text(R.string.restore_record_conflict, plan.recordConflicts))
+            if (includeUnverified) row(text(R.string.restore_physical_warning, plan.unverified))
+            else if (result.candidates.any { !it.verified }) row(text(R.string.restore_physical_hint))
             row(text(R.string.restore_note))
             for (entry in plan.moves.drop(page * PAGE).take(PAGE)) {
                 row(Docs.getDocumentId(entry.file.docUri) +
                     "\n→ " + ArchiveRestore.prefix(org.targetId) + entry.file.displayName)
             }
-            pages(page, plan.moves.size) { restorePage(org, result, scope, plan, it) }
+            pages(page, plan.moves.size) { restorePage(org, result, scope, includeUnverified, plan, it) }
         }, action = if (plan.moves.isEmpty()) null else R.string.artist_move) {
-            val app = host.requireContext().applicationContext
-            work { status ->
-                val n = org.apply(plan) { moved, total -> status(app.getString(R.string.artist_moving, moved, total)) }
-                message(text(R.string.artist_done, n, plan.moves.size - n))
-            }
+            // Physical mode already required the user to select it explicitly; show a separate
+            // confirmation before moving files whose archive history could not be verified.
+            if (includeUnverified) panel(title, {
+                row(text(R.string.restore_target, org.rootId, org.targetId)) { chooseTrees() }
+                row(text(R.string.restore_scope, label))
+                row(text(R.string.restore_physical_confirm, plan.moves.size, plan.unverified))
+                row(text(R.string.restore_note))
+            }, cancel = { restorePage(org, result, scope, includeUnverified, plan, page) },
+                action = R.string.artist_move) {
+                applyRestore(org, plan)
+            } else applyRestore(org, plan)
         }
     }
 
-    private fun scopePage(org: ArtistOrganizer, result: ArtistOrganizer.Restore, paths: List<String>, page: Int) {
+    private fun applyRestore(org: ArtistOrganizer, plan: ArtistOrganizer.Plan) {
+        val app = host.requireContext().applicationContext
+        work { status ->
+            val n = org.apply(plan) { moved, total -> status(app.getString(R.string.artist_moving, moved, total)) }
+            message(text(R.string.artist_done, n, plan.moves.size - n))
+        }
+    }
+
+    private fun scopePage(org: ArtistOrganizer, result: ArtistOrganizer.Restore,
+                          includeUnverified: Boolean, page: Int) {
+        val paths = result.scopes(includeUnverified)
         panel(title, {
             row(text(R.string.restore_all)) { restorePage(org, result, "") }
-            paths.drop(page * PAGE).take(PAGE).forEach { path ->
-                row(path) { restorePage(org, result, path) }
+            row(text(R.string.restore_physical_all)) { restorePage(org, result, "", true) }
+            row(text(if (includeUnverified) R.string.restore_choose_verified_folders else
+                R.string.restore_choose_physical_folders)) {
+                scopePage(org, result, !includeUnverified, 0)
             }
-            pages(page, paths.size) { scopePage(org, result, paths, it) }
+            row(text(if (includeUnverified) R.string.restore_physical_folder_hint else
+                R.string.restore_verified_folder_hint))
+            paths.drop(page * PAGE).take(PAGE).forEach { path ->
+                row(path) { restorePage(org, result, path, includeUnverified) }
+            }
+            pages(page, paths.size) { scopePage(org, result, includeUnverified, it) }
         })
     }
 

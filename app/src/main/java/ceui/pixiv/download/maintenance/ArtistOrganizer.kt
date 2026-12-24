@@ -40,6 +40,9 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri, 
         var conflicts = 0
         var total = 0
         var already = 0
+        var unsupported = 0
+        var recordConflicts = 0
+        var unverified = 0
     }
 
     private val db get() = AppDatabase.getAppDatabase(app)
@@ -191,21 +194,22 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri, 
 
     class Restore(val total: Int, val occupied: Set<String>) {
         var already = 0
-        var unsupported = 0
-        val candidates = mutableListOf<Pair<String, Move>>()
+        val candidates = mutableListOf<ArchiveRestore.Candidate<Move>>()
 
-        fun select(scope: String): Plan {
-            val names = occupied.toMutableSet()
-            val plan = Plan()
-            plan.total = total
-            plan.already = already
-            for ((parent, move) in candidates) {
-                if (!ArchiveRestore.includes(scope, parent)) continue
-                if (ArtistFolders.reserve(names, move.file.displayName)) plan.moves.add(move)
-                else plan.conflicts++
+        fun select(scope: String, includeUnverified: Boolean = false): Plan {
+            val selected = ArchiveRestore.select(candidates, occupied, scope, includeUnverified)
+            return Plan().apply {
+                total = this@Restore.total
+                already = this@Restore.already
+                moves.addAll(selected.moves)
+                conflicts = selected.duplicates
+                unsupported = selected.unsupported
+                recordConflicts = selected.recordConflicts
+                unverified = selected.unverified
             }
-            return plan
         }
+
+        fun scopes(includeUnverified: Boolean) = ArchiveRestore.scopes(candidates, includeUnverified)
     }
 
     val targetId get() = Docs.getTreeDocumentId(requireNotNull(destination))
@@ -241,23 +245,28 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri, 
             for (file in files) {
                 currentCoroutineContext().ensureActive()
                 val id = Docs.getDocumentId(file.docUri)
-                val parent = ArchiveRestore.relative(rootId, id, file.displayName) ?: continue
-                val parentId = if (parent.isEmpty()) rootId else child(rootId, parent)
-                if (parentId.equals(targetId, ignoreCase = true)) {
+                val location = ArchiveRestore.location(rootId, targetId, id, file.displayName) ?: continue
+                if (location.already) {
                     result.already++
                     continue
                 }
+                val parent = location.relativeParent
+                val parentId = location.parentId
                 val record = records[id]
-                if (record != null && (record.pid <= 0 || record.name != file.displayName)) continue
+                val recordConflict = record != null && (record.pid <= 0 || record.name != file.displayName)
                 val owner = history[ArtistFolders.key(parentId)] as? Long
-                val moved = prefs.getString("moved/$id", null) == ArchiveRestore.stamp(file.size, file.lastModified)
-                if (!ArchiveRestore.trusted(parentId.substringAfter(':'), owner, record?.author, moved)) continue
-                if (file.size <= 0 || file.lastModified <= 0 ||
-                    !runCatching { matches(file.docUri, file.size, file.lastModified, true) }.getOrDefault(false)) {
-                    result.unsupported++
-                    continue
-                }
-                result.candidates.add(parent to Move(file, record, "", ArtistResolver.Proof.RECORD, 0))
+                val moved = history["moved/$id"] == ArchiveRestore.stamp(file.size, file.lastModified)
+                val verified = !recordConflict &&
+                    ArchiveRestore.trusted(parentId.substringAfter(':'), owner, record?.author, moved)
+                val supported = !recordConflict && file.size > 0 && file.lastModified > 0 &&
+                    runCatching { matches(file.docUri, file.size, file.lastModified, true) }.getOrDefault(false)
+                // A missing history record is not a conflict: explicit physical scope may move
+                // it without inventing a record. An existing contradictory/duplicate record
+                // stays untouched, because the crash journal cannot safely reconcile it.
+                result.candidates.add(ArchiveRestore.Candidate(parent, file.displayName,
+                    Move(file, if (recordConflict) null else record, "",
+                        if (verified) ArtistResolver.Proof.RECORD else ArtistResolver.Proof.UNKNOWN, 0),
+                    verified, supported, recordConflict))
             }
             result
         }
@@ -310,8 +319,8 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri, 
         if (parentId.equals(folderId, ignoreCase = true)) return false
         if (restoring) {
             if (src.authority != tree.authority || Docs.getTreeDocumentId(src) != rootId) return false
-            val excluded = ArchiveRestore.excluded(rootId, folderId)
-            if (excluded != null && parentId.startsWith(ArchiveRestore.prefix(excluded), true)) return false
+            val location = ArchiveRestore.location(rootId, folderId, Docs.getDocumentId(src), name) ?: return false
+            if (location.already || location.parentId != parentId) return false
         }
         val dest = Docs.buildDocumentUriUsingTree(grant, child(folderId, name))
         if (file.size <= 0 || file.lastModified <= 0 || src == dest) return false
