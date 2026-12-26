@@ -58,7 +58,7 @@ class EmptyDirectoryNativeTest {
         val link = File(root, "link")
         Os.symlink(dir.path, link.path)
         assertFalse(remove(link))
-        Os.unlink(link.path)
+        assertTrue(link.delete())
         assertFalse(EmptyDirectoryNative.remove(dir.path.toByteArray(), stat.st_dev, stat.st_ino + 1))
         assertTrue(remove(dir))
         assertTrue(root.delete())
