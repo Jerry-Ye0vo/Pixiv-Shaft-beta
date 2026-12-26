@@ -409,6 +409,6 @@ internal class ArtistOrganizer(private val app: Context, private val tree: Uri, 
     }
 
     companion object {
-        private val lock = Mutex()
+        internal val lock = Mutex()
     }
 }

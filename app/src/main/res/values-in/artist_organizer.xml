@@ -58,4 +58,10 @@
     <string name="restore_unavailable">Tidak mendukung perpindahan antarvolume, antarpenyedia atau penyimpanan awan.</string>
     <string name="artist_restore_failed">Periksa izin dan dukungan pemindahan. Jika terhenti, izinkan lagi kedua folder semula.</string>
     <string name="restore_readonly">Pilih tujuan yang bisa ditulisi.</string>
+    <string name="empty_dir_title">Bersihkan folder kosong</string>
+    <string name="empty_dir_info">Hanya subfolder kosong termasuk induk yang menjadi kosong akan dihapus. Akar dan berkas tetap ada. ⚠ Periksa izin atau perubahan. Batal hanya menghentikan langkah berikutnya.</string>
+    <string name="empty_dir_counts">Kandidat %1$d · Disimpan %2$d · Tidak dapat diakses %3$d</string>
+    <string name="empty_dir_confirm">Hapus folder kosong</string>
+    <string name="empty_dir_done">Dihapus %1$d · Periksa %2$d</string>
+    <string name="empty_dir_failed">Izinkan baca dan tulis pada subfolder lokal.</string>
 </resources>

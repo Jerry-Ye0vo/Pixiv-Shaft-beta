@@ -58,4 +58,10 @@
     <string name="restore_unavailable">不支援跨磁碟區、跨提供者或雲端移動。</string>
     <string name="artist_restore_failed">請確認兩個資料夾的讀寫權限和移動支援。中斷後請重新授權原來源和目的地。</string>
     <string name="restore_readonly">請選擇允許寫入的目的地。</string>
+    <string name="empty_dir_title">清理空資料夾</string>
+    <string name="empty_dir_info">只刪除空子資料夾及清空後的上層，保留根目錄及檔案。⚠ 表示權限受限或內容變動，請手動檢查。取消只停止後續操作。</string>
+    <string name="empty_dir_counts">候選 %1$d · 非空或受保護 %2$d · 無法檢查或刪除 %3$d</string>
+    <string name="empty_dir_confirm">確認刪除空資料夾</string>
+    <string name="empty_dir_done">已刪除 %1$d · 需檢查 %2$d</string>
+    <string name="empty_dir_failed">無法檢查，請重新授權本機可讀寫的子資料夾。</string>
 </resources>

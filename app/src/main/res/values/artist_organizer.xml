@@ -58,4 +58,10 @@
     <string name="restore_unavailable">无法安全移动。请在同一存储卷内选择本机或 SD 卡目录，不支持跨卷、跨提供方或云盘。</string>
     <string name="artist_restore_failed">无法完成汇总。请检查两个目录的读写授权和移动支持。若操作中断，请重新授权原来源和目标后重试。</string>
     <string name="restore_readonly">目标不支持写入，无法安全移动。请重新选择允许创建文件的目录。</string>
+    <string name="empty_dir_title">清理空文件夹</string>
+    <string name="empty_dir_info">仅删除所选目录下的空子目录，包括清空后的父目录。保留根目录和文件。⚠ 表示无法访问、系统限制或内容变化，需手动检查。取消只停止后续操作。</string>
+    <string name="empty_dir_counts">候选 %1$d · 非空或受保护 %2$d · 无法检查或删除 %3$d</string>
+    <string name="empty_dir_confirm">确认删除空目录</string>
+    <string name="empty_dir_done">已删除 %1$d · 需检查 %2$d</string>
+    <string name="empty_dir_failed">无法检查目录，请重新授权可读写的本机子目录。</string>
 </resources>

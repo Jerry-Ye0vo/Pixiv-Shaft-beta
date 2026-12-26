@@ -47,6 +47,7 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
     private var focusedEditor: EditText? = null
 
     /** 「把已下载文件重命名成当前格式」流程（issue #567）。 */
+    private val cleanupFlow = ArtistOrganizerFlow(this, cleanup = true)
     private val restoreFlow = ArtistOrganizerFlow(this, restore = true)
     private val artistFlow = ArtistOrganizerFlow(this)
     private val renameFlow by lazy(LazyThreadSafetyMode.NONE) { RenameDownloadedFilesFlow(this) }
@@ -87,6 +88,7 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
         // a dead view hierarchy alive until the next render().
         previewRefreshers.clear()
         focusedEditor = null
+        cleanupFlow.close()
         restoreFlow.close()
         artistFlow.close()
         super.onDestroyView()
@@ -113,6 +115,8 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
         addRenameCard(root, true)
         addSectionTitle(root, getString(R.string.restore_title), topMarginDp = 18)
         addRenameCard(root, restore = true)
+        addSectionTitle(root, getString(R.string.empty_dir_title), topMarginDp = 18)
+        addRenameCard(root, cleanup = true)
 
         USER_BUCKETS.forEach { (bucket, labelRes) ->
             addSectionTitle(root, getString(labelRes), topMarginDp = 18)
@@ -491,12 +495,12 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
 
     // ---------------- Rename existing downloads (#567) ----------------
 
-    private fun addRenameCard(root: LinearLayout, artist: Boolean = false, restore: Boolean = false) {
+    private fun addRenameCard(root: LinearLayout, artist: Boolean = false, restore: Boolean = false, cleanup: Boolean = false) {
         val card = cardContainer()
-        card.addView(bodyText(getString(if (restore) R.string.restore_info else if (artist) R.string.artist_info else R.string.rename_dl_card_body)))
+        card.addView(bodyText(getString(if (cleanup) R.string.empty_dir_info else if (restore) R.string.restore_info else if (artist) R.string.artist_info else R.string.rename_dl_card_body)))
         val btn = TextView(requireContext()).apply {
             minimumHeight = dp(48)
-            text = getString(if (restore) R.string.restore_select else if (artist) R.string.artist_pick else R.string.rename_dl_entry)
+            text = getString(if (cleanup) R.string.artist_pick else if (restore) R.string.restore_select else if (artist) R.string.artist_pick else R.string.rename_dl_entry)
             setTextColor(0xFF6C5CE7.toInt())
             setBackgroundResource(R.drawable.bg_v3_pill_secondary)
             gravity = android.view.Gravity.CENTER
@@ -508,7 +512,7 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = dp(14) }
-            setOnClickListener { if (restore) restoreFlow.start() else if (artist) artistFlow.start() else renameFlow.start() }
+            setOnClickListener { if (cleanup) cleanupFlow.start() else if (restore) restoreFlow.start() else if (artist) artistFlow.start() else renameFlow.start() }
         }
         card.addView(btn)
         root.addView(card)

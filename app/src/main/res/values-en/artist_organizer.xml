@@ -58,4 +58,10 @@
     <string name="restore_unavailable">Cannot move safely. Choose folders on one local or SD card volume. Cross-volume, cross-provider and cloud moves are unsupported.</string>
     <string name="artist_restore_failed">Cannot finish. Check both folder permissions and native move support. After interruption, grant access to the original folders and retry.</string>
     <string name="restore_readonly">Cannot move safely into this destination. Choose a folder that allows creating files.</string>
+    <string name="empty_dir_title">Clean empty folders</string>
+    <string name="empty_dir_info">Remove only empty subfolders, including parents that become empty. Keep the root and files. Check ⚠ paths manually for access restrictions or changes. Cancel stops future operations only.</string>
+    <string name="empty_dir_counts">Candidates %1$d · Nonempty or protected %2$d · Cannot inspect or remove %3$d</string>
+    <string name="empty_dir_confirm">Delete empty folders</string>
+    <string name="empty_dir_done">Removed %1$d · Check manually %2$d</string>
+    <string name="empty_dir_failed">Cannot inspect. Grant read and write access to a local subfolder.</string>
 </resources>

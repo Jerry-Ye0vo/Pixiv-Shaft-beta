@@ -3,6 +3,8 @@ package ceui.pixiv.ui.settings
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import ceui.pixiv.download.maintenance.EmptyDirectoryCleanup
+import ceui.pixiv.download.maintenance.EmptyDirectoryPlan
 import android.provider.DocumentsContract as Docs
 import ceui.pixiv.download.maintenance.ArchiveRestore
 import ceui.pixiv.download.maintenance.RestoreTrees
@@ -28,11 +30,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal class ArtistOrganizerFlow(private val host: Fragment, private val restore: Boolean = false) {
+internal class ArtistOrganizerFlow(private val host: Fragment, private val restore: Boolean = false, private val cleanup: Boolean = false) {
     private var active: WitDialog? = null
     private var job: Job? = null
     private var trees = RestoreTrees()
-    private val title get() = if (restore) R.string.restore_title else R.string.artist_sort
+    private val title get() = if (cleanup) R.string.empty_dir_title else if (restore) R.string.restore_title else R.string.artist_sort
 
     private val picker = host.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (restore) {
@@ -40,7 +42,10 @@ internal class ArtistOrganizerFlow(private val host: Fragment, private val resto
             chooseTrees()
         } else if (uri != null) {
             if (uri.authority != ArchiveRestore.LOCAL) message(text(R.string.artist_local))
-            else scan(uri, null)
+            else if (cleanup) work {
+                val cleaner = EmptyDirectoryCleanup(host.requireContext().applicationContext, uri)
+                cleanupPage(cleaner, cleaner.preview())
+            } else scan(uri, null)
         }
     }
     private val targetPicker = host.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -120,7 +125,7 @@ internal class ArtistOrganizerFlow(private val host: Fragment, private val resto
             } catch (_: ArtistOrganizer.UnsupportedDestination) {
                 message(text(R.string.restore_readonly))
             } catch (_: Exception) {
-                message(text(if (restore) R.string.artist_restore_failed else R.string.artist_failed))
+                message(text(if (cleanup) R.string.empty_dir_failed else if (restore) R.string.artist_restore_failed else R.string.artist_failed))
             }
         }
     }
@@ -163,6 +168,26 @@ internal class ArtistOrganizerFlow(private val host: Fragment, private val resto
     private fun LinearLayout.pages(page: Int, size: Int, go: (Int) -> Unit) {
         if (page > 0) row(text(R.string.artist_prev)) { go(page - 1) }
         if ((page + 1) * PAGE < size) row(text(R.string.artist_next)) { go(page + 1) }
+    }
+
+    private fun cleanupPage(cleaner: EmptyDirectoryCleanup, plan: EmptyDirectoryPlan.Preview,
+                            skipped: List<String>? = null, page: Int = 0) {
+        val count = plan.candidates.size
+        val paths = if (skipped == null) count else skipped.size
+        val total = paths + plan.unavailable.size
+        panel(title, {
+            row(cleaner.root)
+            row(text(R.string.empty_dir_info))
+            if (skipped == null) row(text(R.string.empty_dir_counts, count, plan.kept, plan.unavailable.size))
+            else row(text(R.string.empty_dir_done, count - skipped.size, total))
+            for (i in page * PAGE until minOf(total, (page + 1) * PAGE)) {
+                val id = if (i >= paths) plan.unavailable[i - paths] else skipped?.get(i) ?: plan.candidates[i].id
+                row((if (skipped != null || i >= paths) "⚠ " else "• ") + id)
+            }
+            pages(page, total) { cleanupPage(cleaner, plan, skipped, it) }
+        }, action = if (count > 0 && skipped == null) R.string.empty_dir_confirm else null) {
+            work { cleanupPage(cleaner, plan, cleaner.clean(plan)) }
+        }
     }
 
     private fun restorePage(org: ArtistOrganizer, result: ArtistOrganizer.Restore, scope: String,

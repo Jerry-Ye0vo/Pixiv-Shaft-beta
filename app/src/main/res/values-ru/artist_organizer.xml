@@ -58,4 +58,10 @@
     <string name="restore_unavailable">Перенос между томами или поставщиками и облачные папки не поддерживаются.</string>
     <string name="artist_restore_failed">Проверьте права и поддержку переноса. После прерывания снова разрешите доступ к обеим папкам.</string>
     <string name="restore_readonly">Выберите папку с правом записи.</string>
+    <string name="empty_dir_title">Очистить пустые папки</string>
+    <string name="empty_dir_info">Удаляются только пустые подпапки, включая опустевшие родительские. Корень и файлы сохраняются. ⚠ Проверьте права или изменения. Отмена остановит дальнейшие действия.</string>
+    <string name="empty_dir_counts">Кандидаты %1$d · Оставлено %2$d · Недоступно %3$d</string>
+    <string name="empty_dir_confirm">Удалить пустые папки</string>
+    <string name="empty_dir_done">Удалено %1$d · Проверить %2$d</string>
+    <string name="empty_dir_failed">Разрешите чтение и запись в локальной подпапке.</string>
 </resources>

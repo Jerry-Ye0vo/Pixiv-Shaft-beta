@@ -9,7 +9,7 @@ on:
         type: string
         default: ''
   push:
-    branches: [classic]
+    branches: [classic, fix/empty-directory-cleanup]
     paths:
       - 'app/**'
       - 'scripts/build-test-apk.sh'
@@ -51,9 +51,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Test page selection and save recovery
         env:
-          BETA_REVISION: ${{ inputs.revision || github.run_number }}
+          BETA_REVISION: ${{ github.ref == 'refs/heads/fix/empty-directory-cleanup' && '4' || inputs.revision || github.run_number }}
         run: |
           bash ./gradlew :app:testGithubDebugUnitTest \
+            --tests 'ceui.pixiv.download.maintenance.*' \
             --tests ceui.pixiv.ui.download.PageDownloadSelectionTest \
             --tests ceui.pixiv.download.ImagePageSaveJournalTest \
             --tests ceui.pixiv.download.LegacyPageSaveMigrationTest \
@@ -94,11 +95,11 @@ jobs:
           } > keystore.properties
       - name: Build incremental test APK
         env:
-          BETA_REVISION: ${{ inputs.revision || github.run_number }}
+          BETA_REVISION: ${{ github.ref == 'refs/heads/fix/empty-directory-cleanup' && '4' || inputs.revision || github.run_number }}
         run: bash scripts/build-test-apk.sh --revision "$BETA_REVISION"
       - name: Verify Beta package, version and signing certificate
         env:
-          BETA_REVISION: ${{ inputs.revision || github.run_number }}
+          BETA_REVISION: ${{ github.ref == 'refs/heads/fix/empty-directory-cleanup' && '4' || inputs.revision || github.run_number }}
         run: |
           apk=(dist/test-apk/*.apk)
           package_id="$(apkanalyzer manifest application-id "${apk[0]}")"

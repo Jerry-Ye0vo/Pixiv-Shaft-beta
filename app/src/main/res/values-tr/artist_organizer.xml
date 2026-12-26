@@ -58,4 +58,10 @@
     <string name="restore_unavailable">Birimler veya sağlayıcılar arası taşıma ve bulut desteklenmez.</string>
     <string name="artist_restore_failed">İzinleri ve taşıma desteğini kontrol edin. Kesinti sonrası iki klasöre de tekrar izin verin.</string>
     <string name="restore_readonly">Yazılabilir bir hedef seçin.</string>
+    <string name="empty_dir_title">Boş klasörleri temizle</string>
+    <string name="empty_dir_info">Yalnızca boşalan üst klasörler dahil boş alt klasörler silinir. Kök ve dosyalar korunur. ⚠ İzin ve değişiklikleri kontrol edin. İptal sonraki işlemleri durdurur.</string>
+    <string name="empty_dir_counts">Aday %1$d · Korunan %2$d · Erişilemeyen %3$d</string>
+    <string name="empty_dir_confirm">Boş klasörleri sil</string>
+    <string name="empty_dir_done">Silinen %1$d · Kontrol edin %2$d</string>
+    <string name="empty_dir_failed">Yerel alt klasör için okuma ve yazma izni verin.</string>
 </resources>
