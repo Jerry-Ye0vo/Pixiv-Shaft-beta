@@ -1,5 +1,8 @@
 package ceui.pixiv.download.maintenance
 
+import android.provider.DocumentsContract as Docs
+import android.view.accessibility.AccessibilityNodeInfo
+import ceui.pixiv.ui.settings.DownloadPathSettingsFragment
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
@@ -34,6 +37,34 @@ class EmptyDirectoryNativeTest {
                 val card = matches.single().parent as ViewGroup
                 assertTrue(card.getChildAt(1).performClick())
             }
+            inst.waitForIdleSync()
+            fun awaitText(label: String): AccessibilityNodeInfo {
+                repeat(80) {
+                    val match = inst.uiAutomation.rootInActiveWindow
+                        ?.findAccessibilityNodeInfosByText(label)?.firstOrNull { it.text?.toString() == label }
+                    if (match != null) return match
+                    android.os.SystemClock.sleep(100)
+                }
+                error("Missing cleanup UI: $label")
+            }
+            val choose = activity.getString(R.string.cleanup_other)
+            awaitText(choose)
+            assertEquals(0, monitor.hits)
+
+            // A displayed grant may have been revoked since the list was read.
+            val uri = Docs.buildTreeDocumentUri(ArchiveRestore.LOCAL, "primary:Pictures/expired-test")
+            val grant = requireNotNull(CleanupGrant.from(uri, true, true))
+            val host = activity as TemplateActivity
+            fun showSaved() = inst.runOnMainSync {
+                val fragment = host.supportFragmentManager.fragments.filterIsInstance<DownloadPathSettingsFragment>().single()
+                fragment.cleanupFlow.showCleanupGrants(listOf(grant))
+            }
+            showSaved()
+            assertTrue(awaitText(grant.id).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            awaitText(activity.getString(R.string.empty_dir_failed))
+            assertEquals(0, monitor.hits)
+            showSaved()
+            assertTrue(awaitText(choose).performAction(AccessibilityNodeInfo.ACTION_CLICK))
             inst.waitForIdleSync()
             assertEquals(1, monitor.hits)
         } finally {

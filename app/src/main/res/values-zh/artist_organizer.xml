@@ -63,5 +63,10 @@
     <string name="empty_dir_counts">候选 %1$d · 非空或受保护 %2$d · 无法检查或删除 %3$d</string>
     <string name="empty_dir_confirm">确认删除空目录</string>
     <string name="empty_dir_done">已删除 %1$d · 需检查 %2$d</string>
-    <string name="empty_dir_failed">无法检查目录，请重新授权可读写的本机子目录。</string>
+    <string name="empty_dir_failed">授权已失效或目录不可读，请重新选择本机目录并授予读写权限。</string>
+    <string name="cleanup_grants">已授权的本机目录（SAF 读写）\n点击目录直接预览，不会立即删除。</string>
+    <string name="cleanup_other">通过系统选择其他目录</string>
+    <string name="cleanup_progress">SAF 读写已授权 · 正在扫描第 %1$d 个目录，当前已读 %2$d 项</string>
+    <string name="cleanup_restricted">SAF 已授权。部分目录不支持原生访问或缺少文件权限，会跳过。</string>
+    <string name="cleanup_checked">SAF 已授权。仅对通过原生权限检查的候选尝试删除。</string>
 </resources>

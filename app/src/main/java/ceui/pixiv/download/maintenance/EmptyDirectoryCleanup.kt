@@ -39,6 +39,9 @@ internal class EmptyDirectoryCleanup(private val app: Context, private val tree:
             root.substringAfter(':').split('/').all(EmptyDirectoryPlan::valid))
     }
 
+    var nativeRestricted = false
+        private set
+
     private fun protectedRoots(): Set<String> {
         val grants = resolver.persistedUriPermissions
         check(grants.any { it.uri == tree && it.isReadPermission && it.isWritePermission })
@@ -48,14 +51,17 @@ internal class EmptyDirectoryCleanup(private val app: Context, private val tree:
         }.toSet()
     }
 
-    private fun list(id: String, checkActive: () -> Unit): EmptyDirectoryPlan.Listing? = try {
+    private fun list(id: String, progress: (Int) -> Unit = {}, checkActive: () -> Unit): EmptyDirectoryPlan.Listing? = try {
         val dirs = mutableListOf<String>()
         var blocked = false
         val uri = Docs.buildChildDocumentsUriUsingTree(tree, id)
         val columns = arrayOf(Docs.Document.COLUMN_DOCUMENT_ID, Docs.Document.COLUMN_MIME_TYPE)
         resolver.query(uri, columns, null, null, null)?.use { c ->
             while (c.moveToNext()) {
-                if (c.position % 256 == 0) checkActive()
+                if (c.position % 256 == 0) {
+                    checkActive()
+                    progress(c.position + 1)
+                }
                 if (c.getString(1) != Docs.Document.MIME_TYPE_DIR) {
                     blocked = true
                     continue
@@ -84,23 +90,38 @@ internal class EmptyDirectoryCleanup(private val app: Context, private val tree:
         else EmptyDirectoryPlan.Node(id, stat.st_dev, stat.st_ino)
     } catch (_: Exception) { null }
 
-    suspend fun preview() = withContext(Dispatchers.IO) {
-        resolver.takePersistableUriPermission(tree, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+    suspend fun preview(newGrant: Boolean, progress: (Int, Int) -> Unit) = withContext(Dispatchers.IO) {
+        if (newGrant) resolver.takePersistableUriPermission(tree, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
             android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         val ctx = currentCoroutineContext()
-        EmptyDirectoryPlan.scan(root, protectedRoots(), { id ->
-            val listing = list(id) { ctx.ensureActive() }
+        val protected = protectedRoots()
+        nativeRestricted = base == null
+        var directories = 0
+        var last = 0L
+        fun report(entries: Int) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (last == 0L || now - last >= 200) {
+                last = now
+                progress(directories, entries)
+            }
+        }
+        EmptyDirectoryPlan.scan(root, protected, { id ->
+            directories++
+            report(0)
+            val listing = list(id, ::report) { ctx.ensureActive() }
             if (listing == null || id == root || listing.blocked || base == null) listing
             else {
                 // Providers may filter dotfiles. Never infer emptiness from a filtered view.
                 val direct = try { path(id).list() } catch (_: Exception) { null }
                 when {
-                    direct == null -> null
+                    direct == null -> { nativeRestricted = true; null }
                     direct.toSet() != listing.dirs.toSet() -> listing.copy(blocked = true)
                     else -> listing
                 }
             }
-        }, ::identify, { ctx.ensureActive() })
+        }, { id ->
+            identify(id).also { if (it == null) nativeRestricted = true }
+        }, { ctx.ensureActive() })
     }
 
     suspend fun clean(plan: EmptyDirectoryPlan.Preview) = withContext(Dispatchers.IO) {

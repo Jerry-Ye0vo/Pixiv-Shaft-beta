@@ -63,5 +63,10 @@
     <string name="empty_dir_counts">Кандидаты %1$d · Оставлено %2$d · Недоступно %3$d</string>
     <string name="empty_dir_confirm">Удалить пустые папки</string>
     <string name="empty_dir_done">Удалено %1$d · Проверить %2$d</string>
-    <string name="empty_dir_failed">Разрешите чтение и запись в локальной подпапке.</string>
+    <string name="empty_dir_failed">Доступ истёк или папка недоступна. Снова разрешите чтение и запись.</string>
+    <string name="cleanup_grants">Папки с доступом SAF для чтения и записи. Нажмите для просмотра.</string>
+    <string name="cleanup_other">Выбрать другую папку через систему</string>
+    <string name="cleanup_progress">SAF разрешён · Папка %1$d, прочитано %2$d записей</string>
+    <string name="cleanup_restricted">SAF разрешён. Папки без прямого доступа пропускаются.</string>
+    <string name="cleanup_checked">SAF разрешён. Удаление только после проверки прямого доступа.</string>
 </resources>

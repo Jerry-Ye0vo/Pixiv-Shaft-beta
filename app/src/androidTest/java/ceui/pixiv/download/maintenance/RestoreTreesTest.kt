@@ -8,6 +8,18 @@ import org.junit.Test
 class RestoreTreesTest {
     private fun tree(id: String) = Docs.buildTreeDocumentUri(ArchiveRestore.LOCAL, id)
 
+    @Test fun cleanupOnlyOffersLocalReadWriteSubtrees() {
+        val id = "primary:Pictures/Gallery/owner/图图"
+        val uri = tree(id)
+        assertEquals(id, CleanupGrant.from(uri, true, true)?.id)
+        assertNull(CleanupGrant.from(uri, false, true))
+        assertNull(CleanupGrant.from(uri, true, false))
+        assertNull(CleanupGrant.from(tree("primary:"), true, true))
+        assertNull(CleanupGrant.from(tree("primary:Pictures/../other"), true, true))
+        assertNull(CleanupGrant.from(Docs.buildTreeDocumentUri("cloud", id), true, true))
+        assertNull(CleanupGrant.from(Docs.buildDocumentUriUsingTree(uri, id), true, true))
+    }
+
     @Test fun twoPickerResultsAndLostPermission() {
         val initial = RestoreTrees()
         assertFalse(initial.ready)

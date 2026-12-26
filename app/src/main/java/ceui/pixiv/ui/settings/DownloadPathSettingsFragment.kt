@@ -47,7 +47,7 @@ class DownloadPathSettingsFragment : Fragment(R.layout.fragment_download_path_se
     private var focusedEditor: EditText? = null
 
     /** 「把已下载文件重命名成当前格式」流程（issue #567）。 */
-    private val cleanupFlow = ArtistOrganizerFlow(this, cleanup = true)
+    internal val cleanupFlow = ArtistOrganizerFlow(this, cleanup = true)
     private val restoreFlow = ArtistOrganizerFlow(this, restore = true)
     private val artistFlow = ArtistOrganizerFlow(this)
     private val renameFlow by lazy(LazyThreadSafetyMode.NONE) { RenameDownloadedFilesFlow(this) }

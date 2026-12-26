@@ -63,5 +63,10 @@
     <string name="empty_dir_counts">Candidates %1$d · Nonempty or protected %2$d · Cannot inspect or remove %3$d</string>
     <string name="empty_dir_confirm">Delete empty folders</string>
     <string name="empty_dir_done">Removed %1$d · Check manually %2$d</string>
-    <string name="empty_dir_failed">Cannot inspect. Grant read and write access to a local subfolder.</string>
+    <string name="empty_dir_failed">Access expired or unreadable folder. Select again and grant read/write access.</string>
+    <string name="cleanup_grants">Local folders with SAF read/write access. Tap to preview without deleting.</string>
+    <string name="cleanup_other">Choose another folder via Android</string>
+    <string name="cleanup_progress">SAF granted · Scanning folder %1$d, read %2$d entries here</string>
+    <string name="cleanup_restricted">SAF granted. Skipping folders with unsupported or restricted native access.</string>
+    <string name="cleanup_checked">SAF granted. Only candidates passing native access checks can be removed.</string>
 </resources>

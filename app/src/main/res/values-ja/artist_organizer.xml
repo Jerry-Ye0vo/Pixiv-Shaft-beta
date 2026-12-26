@@ -63,5 +63,10 @@
     <string name="empty_dir_counts">候補 %1$d · 保持 %2$d · 確認・削除不可 %3$d</string>
     <string name="empty_dir_confirm">空フォルダーを削除</string>
     <string name="empty_dir_done">削除 %1$d · 要確認 %2$d</string>
-    <string name="empty_dir_failed">端末のサブフォルダーの読み書きを許可してください。</string>
+    <string name="empty_dir_failed">権限失効または読み取り不可。再選択して読み書きを許可してください。</string>
+    <string name="cleanup_grants">SAF 読み書き許可済み。タップして削除前に確認。</string>
+    <string name="cleanup_other">システムで別のフォルダーを選択</string>
+    <string name="cleanup_progress">SAF 許可済み · %1$d 番目のフォルダー、%2$d 件読み込み</string>
+    <string name="cleanup_restricted">SAF 許可済み。直接アクセス不可のフォルダーはスキップ。</string>
+    <string name="cleanup_checked">SAF 許可済み。直接アクセスを確認した候補のみ削除対象。</string>
 </resources>

@@ -3,6 +3,7 @@ package ceui.pixiv.ui.settings
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import ceui.pixiv.download.maintenance.CleanupGrant
 import ceui.pixiv.download.maintenance.EmptyDirectoryCleanup
 import ceui.pixiv.download.maintenance.EmptyDirectoryPlan
 import android.provider.DocumentsContract as Docs
@@ -42,10 +43,8 @@ internal class ArtistOrganizerFlow(private val host: Fragment, private val resto
             chooseTrees()
         } else if (uri != null) {
             if (uri.authority != ArchiveRestore.LOCAL) message(text(R.string.artist_local))
-            else if (cleanup) work {
-                val cleaner = EmptyDirectoryCleanup(host.requireContext().applicationContext, uri)
-                cleanupPage(cleaner, cleaner.preview())
-            } else scan(uri, null)
+            else if (cleanup) previewCleanup(uri, true)
+            else scan(uri, null)
         }
     }
     private val targetPicker = host.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -54,9 +53,47 @@ internal class ArtistOrganizerFlow(private val host: Fragment, private val resto
     }
 
     fun start() {
+        if (cleanup) return chooseCleanup()
         if (!restore) return picker.launch(null)
         trees = RestoreTrees()
         chooseTrees()
+    }
+
+    private fun chooseCleanup() {
+        val resolver = host.requireContext().applicationContext.contentResolver
+        work {
+            val grants = withContext(Dispatchers.IO) {
+                resolver.persistedUriPermissions.mapNotNull {
+                    CleanupGrant.from(it.uri, it.isReadPermission, it.isWritePermission)
+                }.distinctBy { it.id }.sortedBy { it.id }
+            }
+            showCleanupGrants(grants)
+        }
+    }
+
+    internal fun showCleanupGrants(grants: List<CleanupGrant>) {
+        check(cleanup)
+        panel(title, {
+            row(text(R.string.cleanup_grants))
+            row(text(R.string.cleanup_other)) {
+                active?.dismiss()
+                picker.launch(null)
+            }
+            grants.forEach { grant ->
+                row(grant.id) { previewCleanup(grant.uri, false) }
+            }
+        })
+    }
+
+    private fun previewCleanup(uri: Uri, newGrant: Boolean) {
+        val app = host.requireContext().applicationContext
+        work { status ->
+            val cleaner = EmptyDirectoryCleanup(app, uri)
+            val plan = cleaner.preview(newGrant) { dirs, entries ->
+                status(app.getString(R.string.cleanup_progress, dirs, entries))
+            }
+            cleanupPage(cleaner, plan)
+        }
     }
 
     private fun chooseTrees() {
@@ -177,6 +214,7 @@ internal class ArtistOrganizerFlow(private val host: Fragment, private val resto
         val total = paths + plan.unavailable.size
         panel(title, {
             row(cleaner.root)
+            row(text(if (cleaner.nativeRestricted) R.string.cleanup_restricted else R.string.cleanup_checked))
             row(text(R.string.empty_dir_info))
             if (skipped == null) row(text(R.string.empty_dir_counts, count, plan.kept, plan.unavailable.size))
             else row(text(R.string.empty_dir_done, count - skipped.size, total))

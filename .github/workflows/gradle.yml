@@ -7,6 +7,7 @@ on:
       - classic
       - release/4.10.0-beta.2
       - fix/empty-directory-cleanup
+      - fix/reuse-cleanup-tree
     tags:
       - v*.*.*
   pull_request:

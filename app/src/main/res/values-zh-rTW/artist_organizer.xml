@@ -63,5 +63,10 @@
     <string name="empty_dir_counts">候選 %1$d · 非空或受保護 %2$d · 無法檢查或刪除 %3$d</string>
     <string name="empty_dir_confirm">確認刪除空資料夾</string>
     <string name="empty_dir_done">已刪除 %1$d · 需檢查 %2$d</string>
-    <string name="empty_dir_failed">無法檢查，請重新授權本機可讀寫的子資料夾。</string>
+    <string name="empty_dir_failed">授權失效或無法讀取，請重新選擇並授予讀寫權限。</string>
+    <string name="cleanup_grants">已授權的本機資料夾（SAF 讀寫）\n點選直接預覽，不會立即刪除。</string>
+    <string name="cleanup_other">透過系統選擇其他資料夾</string>
+    <string name="cleanup_progress">SAF 已授權 · 掃描第 %1$d 個資料夾，目前已讀 %2$d 項</string>
+    <string name="cleanup_restricted">SAF 已授權。略過不支援原生存取或權限不足的資料夾。</string>
+    <string name="cleanup_checked">SAF 已授權。只嘗試刪除通過原生權限檢查的候選。</string>
 </resources>

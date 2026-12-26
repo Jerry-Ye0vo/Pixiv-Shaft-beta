@@ -63,5 +63,10 @@
     <string name="empty_dir_counts">Kandidat %1$d · Disimpan %2$d · Tidak dapat diakses %3$d</string>
     <string name="empty_dir_confirm">Hapus folder kosong</string>
     <string name="empty_dir_done">Dihapus %1$d · Periksa %2$d</string>
-    <string name="empty_dir_failed">Izinkan baca dan tulis pada subfolder lokal.</string>
+    <string name="empty_dir_failed">Izin kedaluwarsa atau folder tidak terbaca. Pilih kembali dan izinkan baca dan tulis.</string>
+    <string name="cleanup_grants">Folder dengan izin baca dan tulis SAF. Ketuk untuk pratinjau.</string>
+    <string name="cleanup_other">Pilih folder lain melalui sistem</string>
+    <string name="cleanup_progress">SAF diizinkan · Folder %1$d, dibaca %2$d entri</string>
+    <string name="cleanup_restricted">SAF diizinkan. Folder tanpa akses langsung dilewati.</string>
+    <string name="cleanup_checked">SAF diizinkan. Hanya kandidat dengan akses langsung yang dapat dihapus.</string>
 </resources>
