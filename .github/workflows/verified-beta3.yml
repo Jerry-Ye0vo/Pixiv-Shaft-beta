@@ -15,6 +15,10 @@ jobs:
       SHA: a094a3c23109defa8228567eb1d4b54d7ad783ff
       TAG: v4.10.0-beta.3
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a094a3c23109defa8228567eb1d4b54d7ad783ff
+          persist-credentials: false
       - name: Verify and publish unchanged CI binary
         shell: bash
         run: |
@@ -38,7 +42,7 @@ jobs:
           grep -F "package: name='ceui.pixiv.pshaft.beta' versionCode='43703' versionName='4.10.0-beta.3'" manifest.txt
           grep -Fx "native-code: 'arm64-v8a'" manifest.txt
           "$tools/apksigner" verify --print-certs "$apk" > cert.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 98ff2935b059672b8f9ea236120cd1f2a55b08bbc5de85cd6ddc296ac1b7be8a' cert.txt
+          python3 scripts/verify-apk-certificate.py config/beta-signing-cert.sha256 < cert.txt | grep -Fx '98ff2935b059672b8f9ea236120cd1f2a55b08bbc5de85cd6ddc296ac1b7be8a'
           cat >notes.md <<NOTES
           下载路径 → 汇总回单目录：可明确选择物理目录并使用「所有来源图片」模式。默认仍只筛选可信归档。请核对预览并二次确认，所有来源图片模式可能包含其他应用保存的图片。
 
