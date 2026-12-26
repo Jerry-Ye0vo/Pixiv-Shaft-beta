@@ -1,0 +1,60 @@
+name: Publish verified Beta 3 artifact
+on:
+  push:
+    branches: [publish/verified-beta3]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    if: github.repository == 'Jerry-Ye0vo/Pixiv-Shaft-beta'
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: a094a3c23109defa8228567eb1d4b54d7ad783ff
+      TAG: v4.10.0-beta.3
+    steps:
+      - name: Verify and publish unchanged CI binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GH_REPO"
+          for run in 51559162610 51559259791; do
+            gh api "$api/actions/runs/$run" | jq -e '.head_sha==env.SHA and .conclusion=="success"'
+          done
+          gh api "$api/actions/artifacts/17757009420" | jq -e '.workflow_run.id==51559162610 and .workflow_run.head_sha==env.SHA'
+          gh api "$api/actions/artifacts/17757009420/zip" > original.zip
+          echo '96a06b82a77f9fbf71c1fd1a5a1d32ee168b06b6df44cffdd2d14b106ebb4898  original.zip' | sha256sum -c
+          unzip original.zip
+          files=(*.apk)
+          test "${#files[@]}" = 1
+          apk="${files[0]}"
+          sha256sum -c "$apk.sha256"
+          sha256sum "$apk" | tee "$apk.sha256"
+          grep -Fx "commit=$SHA" build-info.txt
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt" dump badging "$apk" > manifest.txt
+          grep -F "package: name='ceui.pixiv.pshaft.beta' versionCode='43703' versionName='4.10.0-beta.3'" manifest.txt
+          grep -Fx "native-code: 'arm64-v8a'" manifest.txt
+          "$tools/apksigner" verify --print-certs "$apk" > cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 98ff2935b059672b8f9ea236120cd1f2a55b08bbc5de85cd6ddc296ac1b7be8a' cert.txt
+          cat >notes.md <<NOTES
+          下载路径 → 汇总回单目录：可明确选择物理目录并使用「所有来源图片」模式。默认仍只筛选可信归档。请核对预览并二次确认，所有来源图片模式可能包含其他应用保存的图片。
+
+          保留原名，不覆盖、不删目录。冲突记录保守阻断，不支持原生移动时不会复制后删除。
+
+          arm64 · ceui.pixiv.pshaft.beta · 43703 · 沿用 Beta 签名。原始[构建](https://github.com/$GH_REPO/actions/runs/51559162610)与[完整回归](https://github.com/$GH_REPO/actions/runs/51559259791)通过，未进行真机 SAF 验证。
+
+          APK SHA-256：$(sha256sum "$apk" | cut -d' ' -f1)
+          NOTES
+          gh api "$api/git/matching-refs/tags/$TAG" | jq -e 'length==0'
+          gh api --paginate "$api/releases?per_page=100" --jq '.[].tag_name' > existing
+          if grep -Fx "$TAG" existing; then exit 1; fi
+          gh release create "$TAG" --target "$SHA" --prerelease --latest=false --title '4.10.0-beta.3 · 物理目录汇总' --notes-file notes.md "$apk" "$apk.sha256" build-info.txt
+          gh api "$api/git/ref/tags/$TAG" | jq -e '.object.sha==env.SHA'
+          gh release view "$TAG" --json isPrerelease,isDraft,url | jq -e '.isPrerelease and (.isDraft|not)'
+          mkdir check
+          gh release download "$TAG" -D check -p '*.apk*'
+          cmp "$apk" "check/$apk"
+          cd check && sha256sum -c "$apk.sha256"
