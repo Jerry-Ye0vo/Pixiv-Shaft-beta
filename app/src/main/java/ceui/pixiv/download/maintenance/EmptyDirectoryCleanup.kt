@@ -79,7 +79,7 @@ internal class EmptyDirectoryCleanup(private val app: Context, private val tree:
     private fun identify(id: String): EmptyDirectoryPlan.Node? = try {
         val dir = path(id)
         val stat = Os.lstat(dir.path)
-        if (!OsConstants.S_ISDIR(stat.st_mode) || stat.st_ino == 0L ||
+        if (!OsConstants.S_ISDIR(stat.st_mode) || stat.st_ino == 0L || !dir.canRead() ||
             !Os.access(requireNotNull(dir.parent), OsConstants.W_OK or OsConstants.X_OK)) null
         else EmptyDirectoryPlan.Node(id, stat.st_dev, stat.st_ino)
     } catch (_: Exception) { null }
@@ -88,8 +88,19 @@ internal class EmptyDirectoryCleanup(private val app: Context, private val tree:
         resolver.takePersistableUriPermission(tree, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
             android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         val ctx = currentCoroutineContext()
-        EmptyDirectoryPlan.scan(root, protectedRoots(), { list(it) { ctx.ensureActive() } },
-            ::identify, { ctx.ensureActive() })
+        EmptyDirectoryPlan.scan(root, protectedRoots(), { id ->
+            val listing = list(id) { ctx.ensureActive() }
+            if (listing == null || id == root || listing.blocked || base == null) listing
+            else {
+                // Providers may filter dotfiles. Never infer emptiness from a filtered view.
+                val direct = try { path(id).list() } catch (_: Exception) { null }
+                when {
+                    direct == null -> null
+                    direct.toSet() != listing.dirs.toSet() -> listing.copy(blocked = true)
+                    else -> listing
+                }
+            }
+        }, ::identify, { ctx.ensureActive() })
     }
 
     suspend fun clean(plan: EmptyDirectoryPlan.Preview) = withContext(Dispatchers.IO) {
@@ -102,7 +113,8 @@ internal class EmptyDirectoryCleanup(private val app: Context, private val tree:
                 val id = node.id
                 val listing = list(id) { ctx.ensureActive() }
                 if (listing == null || listing.blocked || listing.dirs.isNotEmpty() ||
-                    id.lowercase() in protected || identify(id) != node) {
+                    id.lowercase() in protected || identify(id) != node ||
+                    runCatching { path(id).list()?.isEmpty() }.getOrNull() != true) {
                     skipped.add(id)
                     continue
                 }
