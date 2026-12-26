@@ -19,7 +19,7 @@ import java.util.concurrent.CancellationException
 @Keep
 internal object EmptyDirectoryNative {
     init { System.loadLibrary("shaft_filter") }
-    external fun remove(path: ByteArray, device: Long, inode: Long): Boolean
+    external fun remove(path: ByteArray, anchor: Int, device: Long, inode: Long): Boolean
 }
 
 internal class EmptyDirectoryCleanup(private val app: Context, private val tree: Uri) {
@@ -120,7 +120,8 @@ internal class EmptyDirectoryCleanup(private val app: Context, private val tree:
                 }
                 ctx.ensureActive()
                 val removed = try {
-                    EmptyDirectoryNative.remove(path(id).path.toByteArray(), node.device, node.inode)
+                    EmptyDirectoryNative.remove(path(id).path.toByteArray(),
+                        requireNotNull(base).path.toByteArray().size, node.device, node.inode)
                 } catch (_: Exception) { false } catch (_: LinkageError) { false }
                 if (!removed) skipped.add(id)
                 else if (prefs.contains(ArtistFolders.key(id))) prefs.edit().remove(ArtistFolders.key(id)).apply()

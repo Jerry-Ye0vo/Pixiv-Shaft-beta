@@ -46,8 +46,9 @@ class EmptyDirectoryNativeTest {
         val root = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, UUID.randomUUID().toString())
         val dir = File(root, "作者")
         assertTrue(dir.mkdirs())
+        val anchor = root.path.toByteArray().size
         val stat = Os.lstat(dir.path)
-        fun remove(file: File) = EmptyDirectoryNative.remove(file.path.toByteArray(), stat.st_dev, stat.st_ino)
+        fun remove(file: File) = EmptyDirectoryNative.remove(file.path.toByteArray(), anchor, stat.st_dev, stat.st_ino)
         for (name in listOf(".nomedia", "new.jpg", ".hidden")) {
             val child = File(dir, name)
             child.writeText("keep")
@@ -59,7 +60,7 @@ class EmptyDirectoryNativeTest {
         Os.symlink(dir.path, link.path)
         assertFalse(remove(link))
         assertTrue(link.delete())
-        assertFalse(EmptyDirectoryNative.remove(dir.path.toByteArray(), stat.st_dev, stat.st_ino + 1))
+        assertFalse(EmptyDirectoryNative.remove(dir.path.toByteArray(), anchor, stat.st_dev, stat.st_ino + 1))
         assertTrue(remove(dir))
         assertTrue(root.delete())
     }

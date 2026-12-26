@@ -5,10 +5,13 @@
 #include <string>
 
 // Resolve every component without following symlinks. No file unlink or recursive fallback.
-static bool removeEmpty(const std::string& path, jlong device, jlong inode) {
+static bool removeEmpty(const std::string& path, jint anchor, jlong device, jlong inode) {
     if (path.empty() || path.front() != '/' || path.find('\0') != std::string::npos) return false;
-    int parent = open("/", O_PATH | O_DIRECTORY | O_CLOEXEC);
-    size_t pos = 1;
+    // Start at the OS-provided volume directory. Android may deny opening
+    // its ancestors even when the app has full access below the mount.
+    if (anchor < 1 || static_cast<size_t>(anchor) >= path.size() || path[anchor] != '/') return false;
+    int parent = open(path.substr(0, anchor).c_str(), O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    size_t pos = anchor + 1;
     while (parent >= 0) {
         const auto end = path.find('/', pos);
         const auto name = path.substr(pos, end - pos);
@@ -33,8 +36,8 @@ static bool removeEmpty(const std::string& path, jlong device, jlong inode) {
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_ceui_pixiv_download_maintenance_EmptyDirectoryNative_remove(
-        JNIEnv* env, jobject, jbyteArray bytes, jlong device, jlong inode) {
+        JNIEnv* env, jobject, jbyteArray bytes, jint anchor, jlong device, jlong inode) {
     std::string path(env->GetArrayLength(bytes), '\0');
     env->GetByteArrayRegion(bytes, 0, path.size(), reinterpret_cast<jbyte*>(path.data()));
-    return !env->ExceptionCheck() && removeEmpty(path, device, inode);
+    return !env->ExceptionCheck() && removeEmpty(path, anchor, device, inode);
 }
